@@ -23,6 +23,17 @@ export default async function HomePage() {
   const classCount = await prisma.class.count();
   const facultyCount = await prisma.faculty.count();
 
+  // Lấy thông tin cấu hình trường học
+  const schoolSetting = await prisma.systemSetting.findUnique({
+    where: { key: "SCHOOL_INFO" },
+  });
+  let schoolInfo: any = null;
+  if (schoolSetting?.value) {
+    try {
+      schoolInfo = JSON.parse(schoolSetting.value);
+    } catch {}
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
@@ -235,11 +246,11 @@ export default async function HomePage() {
                   <div className="pt-2 flex flex-wrap gap-4 text-sm">
                     <div className="flex items-center gap-2">
                       <PhoneCall className="w-4 h-4 text-amber-400" />
-                      <span>Hotline: 028.3868.xxxx</span>
+                      <span>Hotline: {schoolInfo?.hotline || "028.3868.9999"}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Clock className="w-4 h-4 text-amber-400" />
-                      <span>Thứ 2 - Thứ 6 (Giờ hành chính)</span>
+                      <span>{schoolInfo?.workingHours || "Thứ 2 - Thứ 6 (Giờ hành chính)"}</span>
                     </div>
                   </div>
                 </div>
@@ -249,18 +260,30 @@ export default async function HomePage() {
                     Địa chỉ tiếp nhận trực tiếp:
                   </h3>
                   <div className="space-y-3 text-xs sm:text-sm text-slate-200">
-                    <div>
-                      <strong className="text-amber-300 block">Cơ sở 1, 2, 3 (Cao Lỗ):</strong>
-                      <span>47 Cao Lỗ, Phường Chánh Hưng, TP.HCM</span>
-                    </div>
-                    <div>
-                      <strong className="text-amber-300 block">Cơ sở 4, 5 (CMT8):</strong>
-                      <span>648/28 Cách Mạng Tháng Tám, Phường Nhiêu Lộc, TP.HCM</span>
-                    </div>
-                    <div>
-                      <strong className="text-amber-300 block">Cơ sở 6, 7 (Phan Văn Trị):</strong>
-                      <span>235 Phan Văn Trị, Phường Bình Lợi Trung, TP.HCM</span>
-                    </div>
+                    {schoolInfo?.addressCampus1 && (
+                      <div>
+                        <strong className="text-amber-300 block">Cơ sở 1 (Cao Lỗ):</strong>
+                        <span>{schoolInfo.addressCampus1}</span>
+                      </div>
+                    )}
+                    {schoolInfo?.addressCampus2 && (
+                      <div>
+                        <strong className="text-amber-300 block">Cơ sở 2 (Bùi Minh Trực):</strong>
+                        <span>{schoolInfo.addressCampus2}</span>
+                      </div>
+                    )}
+                    {schoolInfo?.addressCampus3 && (
+                      <div>
+                        <strong className="text-amber-300 block">Cơ sở 3 (Tạ Quang Bửu):</strong>
+                        <span>{schoolInfo.addressCampus3}</span>
+                      </div>
+                    )}
+                    {schoolInfo?.addressCampus4 && (
+                      <div>
+                        <strong className="text-amber-300 block">Cơ sở 4:</strong>
+                        <span>{schoolInfo.addressCampus4}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -269,7 +292,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <Footer />
+      <Footer initialInfo={schoolInfo} />
     </div>
   );
 }
