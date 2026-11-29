@@ -423,69 +423,119 @@ function HoSoManagementContent() {
             Không tìm thấy hồ sơ nào phù hợp với bộ lọc hiện tại.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] font-bold border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-4">Mã hồ sơ</th>
-                  <th className="py-3 px-4">Sinh viên</th>
-                  <th className="py-3 px-4">Lớp / Khoa</th>
-                  <th className="py-3 px-4">Loại giấy</th>
-                  <th className="py-3 px-4">Mục đích</th>
-                  <th className="py-3 px-4">Ngày gửi</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  <th className="py-3 px-4 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {requests.map((req) => (
-                  <tr key={req.id} className="hover:bg-blue-50/40 transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">
+          <div>
+            {/* Mobile Card View (< sm) */}
+            <div className="sm:hidden divide-y divide-slate-200">
+              {requests.map((req) => (
+                <div key={req.id} className="p-4 space-y-3 bg-white hover:bg-slate-50 transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-blue-700 text-xs">
                       {req.requestCode}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-bold text-slate-900">{req.student.fullName}</div>
-                      <div className="text-slate-400 text-xs">MSSV: {req.student.studentCode}</div>
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-semibold text-slate-800">{req.student.class.name}</div>
-                      <div className="text-slate-500 text-xs truncate max-w-[150px]">
-                        {req.student.class.faculty.name}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-medium text-slate-900 line-clamp-1 max-w-[180px]">
-                        {req.certificateType.name}
-                      </div>
-                      <span className="text-slate-400 text-xs">SL: {req.quantity} bản</span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="text-slate-600 line-clamp-1 max-w-[180px]">
-                        {req.purpose}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap text-slate-500 text-xs">
-                      {new Date(req.createdAt).toLocaleDateString("vi-VN", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                      })}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      {renderStatusBadge(req.status)}
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <button
-                        onClick={() => openRequestModal(req)}
-                        className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-semibold text-xs transition-colors"
-                      >
-                        Rà soát & Duyệt
-                      </button>
-                    </td>
+                    </span>
+                    {renderStatusBadge(req.status)}
+                  </div>
+
+                  <div>
+                    <div className="font-bold text-slate-900 text-sm">{req.student.fullName}</div>
+                    <div className="text-slate-500 text-xs flex items-center gap-2 mt-0.5">
+                      <span>MSSV: <strong className="text-slate-700">{req.student.studentCode}</strong></span>
+                      <span>•</span>
+                      <span>{req.student.class.name}</span>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs space-y-1">
+                    <div className="font-semibold text-slate-800 line-clamp-1">
+                      {req.certificateType.name}
+                    </div>
+                    <div className="text-slate-500 flex justify-between">
+                      <span>Số lượng: {req.quantity} bản</span>
+                      <span>
+                        {new Date(req.createdAt).toLocaleDateString("vi-VN", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => openRequestModal(req)}
+                    className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    Rà soát & Xử lý hồ sơ
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (>= sm) */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4">Mã hồ sơ</th>
+                    <th className="py-3 px-4">Sinh viên</th>
+                    <th className="py-3 px-4">Lớp / Khoa</th>
+                    <th className="py-3 px-4">Loại giấy</th>
+                    <th className="py-3 px-4">Mục đích</th>
+                    <th className="py-3 px-4">Ngày gửi</th>
+                    <th className="py-3 px-4">Trạng thái</th>
+                    <th className="py-3 px-4 text-right">Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {requests.map((req) => (
+                    <tr key={req.id} className="hover:bg-blue-50/40 transition-colors">
+                      <td className="py-3 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">
+                        {req.requestCode}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="font-bold text-slate-900">{req.student.fullName}</div>
+                        <div className="text-slate-400 text-xs">MSSV: {req.student.studentCode}</div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="font-semibold text-slate-800">{req.student.class.name}</div>
+                        <div className="text-slate-500 text-xs truncate max-w-[150px]">
+                          {req.student.class.faculty.name}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-slate-900 line-clamp-1 max-w-[180px]">
+                          {req.certificateType.name}
+                        </div>
+                        <span className="text-slate-400 text-xs">SL: {req.quantity} bản</span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="text-slate-600 line-clamp-1 max-w-[180px]">
+                          {req.purpose}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap text-slate-500 text-xs">
+                        {new Date(req.createdAt).toLocaleDateString("vi-VN", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                        })}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        {renderStatusBadge(req.status)}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <button
+                          onClick={() => openRequestModal(req)}
+                          className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-semibold text-xs transition-colors"
+                        >
+                          Rà soát & Duyệt
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
@@ -517,34 +567,34 @@ function HoSoManagementContent() {
 
       {/* ================= MODAL: CHI TIẾT & PHÊ DUYỆT HỒ SƠ ================= */}
       {selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl overflow-hidden my-8 max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl overflow-hidden my-4 sm:my-8 max-h-[92vh] flex flex-col">
             {/* Modal Header */}
-            <div className="p-6 bg-slate-900 text-white flex justify-between items-center shrink-0">
+            <div className="p-4 sm:p-6 bg-slate-900 text-white flex justify-between items-center shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0">
                   <FileText className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-xs text-blue-300 font-mono">
+                  <div className="text-[11px] sm:text-xs text-blue-300 font-mono">
                     HỒ SƠ: {selectedRequest.requestCode}
                   </div>
-                  <h3 className="font-bold text-lg text-white">
-                    Rà Soát & Xử Lý Cấp Giấy Chứng Nhận
+                  <h3 className="font-bold text-base sm:text-lg text-white">
+                    Rà Soát & Xử Lý Cấp Giấy
                   </h3>
                 </div>
               </div>
 
               <button
                 onClick={() => setSelectedRequest(null)}
-                className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-6 text-xs sm:text-sm">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 text-xs sm:text-sm">
               {/* Thông tin sinh viên */}
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px] block">

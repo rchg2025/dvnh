@@ -290,72 +290,124 @@ export default function StudentManagementPage() {
             Không tìm thấy sinh viên nào theo điều kiện tìm kiếm.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] font-bold border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-4">Mã HSSV</th>
-                  <th className="py-3 px-4">Họ và tên</th>
-                  <th className="py-3 px-4">Giới tính</th>
-                  <th className="py-3 px-4">Ngày sinh</th>
-                  <th className="py-3 px-4">Lớp học</th>
-                  <th className="py-3 px-4">Khoa</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  <th className="py-3 px-4 text-center">Đã nộp đơn</th>
-                  <th className="py-3 px-4 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {students.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">
+          <div>
+            {/* Mobile Card List (< sm) */}
+            <div className="sm:hidden divide-y divide-slate-200">
+              {students.map((s) => (
+                <div key={s.id} className="p-4 space-y-2.5 bg-white hover:bg-slate-50 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-bold text-blue-700 text-xs">
                       {s.studentCode}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
-                      {s.fullName}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">{s.gender}</td>
-                    <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
-                      {s.dateOfBirth || "—"}
-                    </td>
-                    <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
-                      {s.class.name}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
-                      {s.class.faculty.name}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {s.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
-                      <span className="font-bold text-blue-600">
-                        {s._count?.certificateRequests || 0}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => openEditModal(s)}
-                          className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                          title="Sửa thông tin"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteStudent(s.id, s.fullName)}
-                          className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                          title="Xóa sinh viên"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {s.status}
+                    </span>
+                  </div>
+
+                  <div>
+                    <div className="font-bold text-slate-900 text-sm">{s.fullName}</div>
+                    <div className="text-slate-500 text-xs mt-0.5">
+                      {s.class.name} • {s.gender} ({s.dateOfBirth || "—"})
+                    </div>
+                  </div>
+
+                  <div className="text-[11px] text-slate-400 truncate">
+                    {s.class.faculty.name}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span className="text-xs text-slate-500">
+                      Đã nộp đơn: <strong className="text-blue-700">{s._count?.certificateRequests || 0}</strong>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => openEditModal(s)}
+                        className="p-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                        title="Chỉnh sửa"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteStudent(s.id, s.fullName)}
+                        className="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        title="Xóa"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (>= sm) */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4">Mã HSSV</th>
+                    <th className="py-3 px-4">Họ và tên</th>
+                    <th className="py-3 px-4">Giới tính</th>
+                    <th className="py-3 px-4">Ngày sinh</th>
+                    <th className="py-3 px-4">Lớp học</th>
+                    <th className="py-3 px-4">Khoa</th>
+                    <th className="py-3 px-4">Trạng thái</th>
+                    <th className="py-3 px-4 text-center">Đã nộp đơn</th>
+                    <th className="py-3 px-4 text-right">Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {students.map((s) => (
+                    <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">
+                        {s.studentCode}
+                      </td>
+                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                        {s.fullName}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{s.gender}</td>
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                        {s.dateOfBirth || "—"}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
+                        {s.class.name}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                        {s.class.faculty.name}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {s.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <span className="font-bold text-blue-600">
+                          {s._count?.certificateRequests || 0}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => openEditModal(s)}
+                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="Sửa thông tin"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteStudent(s.id, s.fullName)}
+                            className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            title="Xóa sinh viên"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 

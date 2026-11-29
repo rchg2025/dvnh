@@ -19,6 +19,7 @@ import {
   Bell,
   ChevronRight,
   Database,
+  Loader2,
 } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -26,14 +27,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(0);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(pathname !== "/admin/login");
 
   // Bỏ qua layout admin cho trang login
   if (pathname === "/admin/login") {
     return <>{children}</>;
   }
 
-  // Tải số lượng hồ sơ đang chờ duyệt
+  // Tải số lượng hồ sơ đang chờ duyệt & kiểm tra xác thực
   useEffect(() => {
+    if (pathname === "/admin/login") {
+      setIsCheckingAuth(false);
+      return;
+    }
     async function checkAuthAndStats() {
       try {
         const res = await fetch("/api/admin/stats");
@@ -44,9 +50,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         const data = await res.json();
         if (data.success && data.stats) {
           setPendingCount(data.stats.pendingRequests || 0);
+          setIsCheckingAuth(false);
+        } else {
+          router.push("/admin/login");
         }
       } catch {
-        // network error
+        setIsCheckingAuth(false);
       }
     }
     checkAuthAndStats();
@@ -57,6 +66,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     router.push("/admin/login");
     router.refresh();
   };
+
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-slate-300 gap-3">
+        <div className="w-12 h-12 rounded-2xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 animate-pulse">
+          <ShieldCheck className="w-7 h-7" />
+        </div>
+        <div className="text-sm font-semibold text-slate-200">Đang xác thực quyền Quản trị...</div>
+        <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
+      </div>
+    );
+  }
 
   const menuItems = [
     { href: "/admin", label: "Tổng quan", icon: LayoutDashboard },

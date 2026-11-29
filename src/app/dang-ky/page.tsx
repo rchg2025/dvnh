@@ -254,8 +254,35 @@ export default function DangKyPage() {
         </div>
 
         {/* Stepper Wizard Indicator */}
-        <div className="mb-8 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm font-medium">
+        <div className="mb-6 sm:mb-8 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
+          {/* Mobile progress view (< sm) */}
+          <div className="sm:hidden space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+              <span className="flex items-center gap-1.5 text-blue-700">
+                {step === 1 && <UserCheck className="w-4 h-4 text-blue-600" />}
+                {step === 2 && <FileText className="w-4 h-4 text-blue-600" />}
+                {step === 3 && <UploadCloud className="w-4 h-4 text-blue-600" />}
+                {step === 4 && <FileCheck2 className="w-4 h-4 text-emerald-600" />}
+                {step === 1 && "Bước 1: Tra cứu sinh viên"}
+                {step === 2 && "Bước 2: Chọn loại giấy"}
+                {step === 3 && "Bước 3: Điền & Nộp file"}
+                {step === 4 && "Bước 4: Nhận mã hồ sơ"}
+              </span>
+              <span className="text-slate-400 font-mono text-[11px]">Bước {step}/4</span>
+            </div>
+            {/* Progress bar */}
+            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  step === 4 ? "bg-emerald-600" : "bg-blue-600"
+                }`}
+                style={{ width: `${(step / 4) * 100}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Desktop grid view (>= sm) */}
+          <div className="hidden sm:grid grid-cols-4 gap-2 text-center text-xs sm:text-sm font-medium">
             <div
               className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl transition-all ${
                 step === 1
@@ -317,7 +344,7 @@ export default function DangKyPage() {
                 Bước 1: Tra cứu thông tin Sinh viên
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Nhập Mã HSSV được cấp khi nhập học (Ví dụ: 202500004, CNOT-2301, NVNH-2401, QTM-2301...)
+                Nhập Mã HSSV được cấp khi nhập học (Ví dụ: 202500004, 202500005, 202500007...)
               </p>
             </div>
 
@@ -350,6 +377,38 @@ export default function DangKyPage() {
                 )}
               </button>
             </form>
+
+            {/* Quick sample chips */}
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 pt-1">
+              <span>Mã mẫu kiểm tra nhanh:</span>
+              {["202500004", "202500005", "202500007", "202500008"].map((sampleCode) => (
+                <button
+                  key={sampleCode}
+                  type="button"
+                  onClick={() => {
+                    setStudentCodeInput(sampleCode);
+                    // Trigger search directly
+                    setIsSearchingStudent(true);
+                    setStudentError("");
+                    setStudent(null);
+                    fetch(`/api/students/search?code=${encodeURIComponent(sampleCode)}`)
+                      .then((res) => res.json())
+                      .then((data) => {
+                        if (data.success && data.student) {
+                          setStudent(data.student);
+                        } else {
+                          setStudentError(data.error || "Không tìm thấy sinh viên");
+                        }
+                      })
+                      .catch(() => setStudentError("Lỗi kết nối"))
+                      .finally(() => setIsSearchingStudent(false));
+                  }}
+                  className="px-2 py-1 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-700 font-mono font-medium transition-colors cursor-pointer"
+                >
+                  {sampleCode}
+                </button>
+              ))}
+            </div>
 
             {studentError && (
               <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-3">
