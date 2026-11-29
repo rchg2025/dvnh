@@ -158,6 +158,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Kiểm tra trạng thái hồ sơ thẻ sinh viên trước đó (nếu đã in thì khóa, không cho nộp/chụp lại)
+    const existingPhoto = await prisma.studentCardPhoto.findFirst({
+      where: { studentCode },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (existingPhoto && existingPhoto.status === "PRINTED") {
+      return NextResponse.json(
+        {
+          error:
+            "Thẻ sinh viên của bạn đã được in hoàn tất nên không thể thay đổi ảnh hoặc chụp lại. Vui lòng liên hệ trực tiếp Phòng Học sinh Sinh viên nếu cần cấp đổi thẻ mới.",
+        },
+        { status: 400 }
+      );
+    }
+
     // 1. Lưu ảnh gốc
     const origData = base64ToBuffer(originalImage);
     const origFileName = `${studentCode}_FULL_${Date.now()}.jpg`;
@@ -211,26 +227,48 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 4. Lưu bản ghi ảnh thẻ vào cơ sở dữ liệu
-    const record = await prisma.studentCardPhoto.create({
-      data: {
-        studentCode,
-        studentName,
-        className: finalClassName,
-        facultyName: finalFacultyName,
-        campusName: finalCampusName,
-        phone: finalPhone,
-        email: finalEmail,
-        originalUrl: uploadOrigResult.url,
-        croppedUrl: uploadCropResult.url,
-        driveOriginalId: uploadOrigResult.driveFileId,
-        driveCroppedId: uploadCropResult.driveFileId,
-        storageType: uploadCropResult.storageType,
-        status: "SUBMITTED",
-        adminNote: note ? `Ghi chú sinh viên: ${note}` : null,
-        studentId: student?.id || null,
-      },
-    });
+    // 4. Lưu bản ghi ảnh thẻ vào cơ sở dữ liệu (Cập nhật bản ghi cũ nếu đã có, hoặc tạo mới)
+    let record;
+    if (existingPhoto) {
+      record = await prisma.studentCardPhoto.update({
+        where: { id: existingPhoto.id },
+        data: {
+          className: finalClassName,
+          facultyName: finalFacultyName,
+          campusName: finalCampusName,
+          phone: finalPhone,
+          email: finalEmail,
+          originalUrl: uploadOrigResult.url,
+          croppedUrl: uploadCropResult.url,
+          driveOriginalId: uploadOrigResult.driveFileId,
+          driveCroppedId: uploadCropResult.driveFileId,
+          storageType: uploadCropResult.storageType,
+          status: "SUBMITTED",
+          adminNote: note ? `Ghi chú sinh viên: ${note}` : null,
+          updatedAt: new Date(),
+        },
+      });
+    } else {
+      record = await prisma.studentCardPhoto.create({
+        data: {
+          studentCode,
+          studentName,
+          className: finalClassName,
+          facultyName: finalFacultyName,
+          campusName: finalCampusName,
+          phone: finalPhone,
+          email: finalEmail,
+          originalUrl: uploadOrigResult.url,
+          croppedUrl: uploadCropResult.url,
+          driveOriginalId: uploadOrigResult.driveFileId,
+          driveCroppedId: uploadCropResult.driveFileId,
+          storageType: uploadCropResult.storageType,
+          status: "SUBMITTED",
+          adminNote: note ? `Ghi chú sinh viên: ${note}` : null,
+          studentId: student?.id || null,
+        },
+      });
+    }
 
     // 5. Gửi email xác nhận nộp hồ sơ thành công tới sinh viên
     if (finalEmail) {

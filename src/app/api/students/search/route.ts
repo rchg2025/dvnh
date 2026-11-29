@@ -67,6 +67,29 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    // Tra cứu hồ sơ ảnh thẻ mới nhất của sinh viên (nếu có)
+    const latestCardPhoto = await prisma.studentCardPhoto.findFirst({
+      where: { studentCode: student.studentCode },
+      orderBy: { createdAt: "desc" },
+    });
+
+    let cardPhotoFormatted = null;
+    if (latestCardPhoto) {
+      cardPhotoFormatted = {
+        id: latestCardPhoto.id,
+        status: latestCardPhoto.status,
+        adminNote: latestCardPhoto.adminNote,
+        printedAt: latestCardPhoto.printedAt,
+        createdAt: latestCardPhoto.createdAt,
+        croppedUrl: latestCardPhoto.driveCroppedId
+          ? `/api/files/drive?id=${latestCardPhoto.driveCroppedId}`
+          : latestCardPhoto.croppedUrl,
+        originalUrl: latestCardPhoto.driveOriginalId
+          ? `/api/files/drive?id=${latestCardPhoto.driveOriginalId}`
+          : latestCardPhoto.originalUrl,
+      };
+    }
+
     return NextResponse.json({
       success: true,
       student: {
@@ -77,15 +100,18 @@ export async function GET(req: NextRequest) {
         firstName: student.firstName,
         gender: student.gender,
         dateOfBirth: student.dateOfBirth,
+        phone: student.phone,
+        email: student.email,
         status: student.status,
         note: student.note,
-        className: student.class.name,
-        classCode: student.class.code,
-        campus: student.class.campus,
-        academicYear: student.class.academicYear,
-        facultyName: student.class.faculty.name,
-        facultyCode: student.class.faculty.code,
+        className: student.class?.name || "",
+        classCode: student.class?.code || "",
+        campus: student.class?.campus || "",
+        academicYear: student.class?.academicYear || "",
+        facultyName: student.class?.faculty?.name || "",
+        facultyCode: student.class?.faculty?.code || "",
       },
+      cardPhoto: cardPhotoFormatted,
     });
   } catch (error: any) {
     console.error("Lỗi tìm kiếm sinh viên:", error);

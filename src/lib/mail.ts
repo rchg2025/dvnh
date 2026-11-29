@@ -213,7 +213,7 @@ export async function sendStudentCardStatusEmail({
         </p>
       </div>
       <div style="margin: 20px 0; text-align: center;">
-        <a href="https://dvnh.nsgpc.edu.vn/chup-anh-the" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block;">
+        <a href="https://dvnh.nsgpc.edu.vn/chup-anh-the?mssv=${encodeURIComponent(studentCode)}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block;">
           📸 Bấm vào đây để Chụp lại Ảnh Thẻ
         </a>
       </div>

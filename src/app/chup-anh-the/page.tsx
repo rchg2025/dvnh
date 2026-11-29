@@ -22,6 +22,9 @@ import {
   Check,
   ShieldCheck,
   Info,
+  MapPin,
+  AlertTriangle,
+  Clock,
 } from "lucide-react";
 
 interface StudentInfo {
@@ -52,6 +55,17 @@ export default function StudentCardPhotoCapturePage() {
   const [searchError, setSearchError] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+
+  // Hồ sơ ảnh thẻ hiện tại của sinh viên (nếu đã nộp trước đó)
+  const [existingCardPhoto, setExistingCardPhoto] = useState<{
+    id: string;
+    status: "SUBMITTED" | "PRINTED" | "REJECTED";
+    adminNote?: string;
+    printedAt?: string;
+    createdAt: string;
+    croppedUrl: string;
+    originalUrl: string;
+  } | null>(null);
 
   // Chế độ: 'camera' | 'upload'
   const [mode, setMode] = useState<"camera" | "upload">("camera");
@@ -85,9 +99,8 @@ export default function StudentCardPhotoCapturePage() {
   const [submittedData, setSubmittedData] = useState<any>(null);
 
   // 1. Tìm kiếm sinh viên
-  const handleSearchStudent = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!searchCode.trim()) {
+  const executeSearch = async (codeToSearch: string) => {
+    if (!codeToSearch.trim()) {
       setSearchError("Vui lòng nhập Mã số sinh viên");
       return;
     }
@@ -96,14 +109,21 @@ export default function StudentCardPhotoCapturePage() {
     setSearchError("");
 
     try {
-      const res = await fetch(`/api/students/search?code=${encodeURIComponent(searchCode.trim())}`);
+      const res = await fetch(`/api/students/search?code=${encodeURIComponent(codeToSearch.trim())}`);
       const data = await res.json();
 
       if (data.success && data.student) {
         setStudent(data.student);
         setContactPhone(data.student.phone || "");
         setContactEmail(data.student.email || "");
-        setStep(2);
+
+        if (data.cardPhoto) {
+          setExistingCardPhoto(data.cardPhoto);
+          setStep(1); // Ở lại bước 1 để hiển thị trạng thái hồ sơ ảnh thẻ
+        } else {
+          setExistingCardPhoto(null);
+          setStep(2); // Chưa nộp bao giờ -> chuyển ngay sang bước chụp ảnh
+        }
       } else {
         setSearchError(data.error || "Không tìm thấy sinh viên có mã này trong hệ thống");
       }
@@ -113,6 +133,24 @@ export default function StudentCardPhotoCapturePage() {
       setIsSearching(false);
     }
   };
+
+  const handleSearchStudent = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    executeSearch(searchCode);
+  };
+
+  // Tự động kiểm tra tham số ?mssv=... trên URL khi sinh viên mở link từ Email thông báo
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const mssv = params.get("mssv");
+      if (mssv) {
+        const cleanCode = mssv.trim().toUpperCase();
+        setSearchCode(cleanCode);
+        executeSearch(cleanCode);
+      }
+    }
+  }, []);
 
   // 2. Khởi tạo Camera
   const stopCamera = useCallback(() => {
@@ -524,57 +562,368 @@ export default function StudentCardPhotoCapturePage() {
           </div>
         </div>
 
-        {/* ================= STEP 1: TRA CỨU MSSV ================= */}
+        {/* ================= STEP 1: TRA CỨU MSSV HOẶC HIỂN THỊ TRẠNG THÁI HỒ SƠ ================= */}
         {step === 1 && (
-          <div className="max-w-2xl mx-auto bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-            <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-                <Search className="w-6 h-6" />
-              </div>
-              <h2 className="text-xl font-bold text-slate-900">Nhập Mã Số Sinh Viên</h2>
-              <p className="text-xs sm:text-sm text-slate-500">
-                Nhập mã HSSV (ví dụ: <code className="text-blue-700 font-mono font-bold bg-slate-100 px-1.5 py-0.5 rounded">202500004</code>) để hệ thống tự động xác nhận danh tính làm thẻ.
-              </p>
-            </div>
-
-            <form onSubmit={handleSearchStudent} className="space-y-4">
-              <div className="relative">
-                <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
-                <input
-                  type="text"
-                  value={searchCode}
-                  onChange={(e) => setSearchCode(e.target.value.toUpperCase())}
-                  placeholder="Nhập Mã số sinh viên (VD: 202500004)"
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-300 text-sm font-semibold tracking-wider uppercase focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
-                />
-              </div>
-
-              {searchError && (
-                <div className="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl flex items-center gap-2 border border-rose-200">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{searchError}</span>
+          <div className="max-w-2xl mx-auto space-y-6">
+            {/* TH1: Chưa tra cứu hoặc Sinh viên chưa từng nộp ảnh thẻ */}
+            {(!student || !existingCardPhoto) && (
+              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+                <div className="text-center space-y-2">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                    <Search className="w-6 h-6" />
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-900">Nhập Mã Số Sinh Viên</h2>
+                  <p className="text-xs sm:text-sm text-slate-500">
+                    Nhập mã HSSV (ví dụ: <code className="text-blue-700 font-mono font-bold bg-slate-100 px-1.5 py-0.5 rounded">202500004</code>) để hệ thống tự động xác nhận danh tính làm thẻ.
+                  </p>
                 </div>
-              )}
 
-              <button
-                type="submit"
-                disabled={isSearching}
-                className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {isSearching ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Search className="w-4 h-4" />
+                <form onSubmit={handleSearchStudent} className="space-y-4">
+                  <div className="relative">
+                    <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
+                    <input
+                      type="text"
+                      value={searchCode}
+                      onChange={(e) => setSearchCode(e.target.value.toUpperCase())}
+                      placeholder="Nhập Mã số sinh viên (VD: 202500004)"
+                      className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-300 text-sm font-semibold tracking-wider uppercase focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  {searchError && (
+                    <div className="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl flex items-center gap-2 border border-rose-200">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{searchError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isSearching}
+                    className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {isSearching ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Search className="w-4 h-4" />
+                    )}
+                    Tra cứu & Tiếp tục chụp ảnh
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* TH2: Sinh viên đã có ảnh thẻ trong hệ thống -> Hiển thị theo trạng thái */}
+            {student && existingCardPhoto && (
+              <div className="space-y-6">
+                {/* 1. TRẠNG THÁI: ĐÃ IN THẺ (PRINTED) -> Khóa chụp lại, hướng dẫn nhận thẻ */}
+                {existingCardPhoto.status === "PRINTED" && (
+                  <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-emerald-500 shadow-md space-y-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-7 h-7" />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                          Thẻ sinh viên đã được in hoàn tất
+                        </span>
+                        <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                          Đã In Thẻ Sinh Viên
+                        </h2>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
+                      <div className="text-center">
+                        <div className="mx-auto w-32 aspect-3/4 rounded-xl overflow-hidden shadow-md border-2 border-white bg-slate-200">
+                          <img
+                            src={existingCardPhoto.croppedUrl}
+                            alt="Ảnh thẻ 3x4"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-500 mt-2 block">
+                          Ảnh thẻ đã in
+                        </span>
+                      </div>
+
+                      <div className="sm:col-span-2 space-y-2 text-xs">
+                        <div className="text-sm font-bold text-slate-900">
+                          {student.fullName}
+                        </div>
+                        <div>
+                          Mã số sinh viên: <strong className="text-blue-700 font-mono text-sm">{student.studentCode}</strong>
+                        </div>
+                        <div>
+                          Lớp: <strong className="text-slate-800">{student.class?.name}</strong>
+                        </div>
+                        <div>
+                          Khoa: <strong className="text-slate-800">{student.class?.faculty?.name}</strong>
+                        </div>
+                        {existingCardPhoto.printedAt && (
+                          <div className="text-slate-500">
+                            Ngày in: {new Date(existingCardPhoto.printedAt).toLocaleDateString("vi-VN")}
+                          </div>
+                        )}
+                        <div className="pt-2">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">
+                            <ShieldCheck className="w-4 h-4" /> Đã sẵn sàng phát thẻ
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Cảnh báo không cho chụp lại */}
+                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 text-amber-900 text-xs">
+                      <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <div className="font-bold">Hệ thống đã khóa tính năng chụp lại ảnh:</div>
+                        <p className="text-amber-800 leading-relaxed">
+                          Thẻ sinh viên của bạn đã hoàn thành công đoạn in ấn. Nếu bạn cần đổi thông tin hoặc cấp lại thẻ mới do thất lạc/hỏng, vui lòng liên hệ trực tiếp <strong>Văn phòng Đào tạo & Quản lý Người học</strong> tại các cơ sở đào tạo của nhà trường.
+                        </p>
+                      </div>
+                    </div>
+
+                    {existingCardPhoto.adminNote && (
+                      <div className="p-3 bg-slate-100 rounded-xl text-xs text-slate-700">
+                        <strong>Ghi chú từ quản trị viên:</strong> {existingCardPhoto.adminNote}
+                      </div>
+                    )}
+
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudent(null);
+                          setExistingCardPhoto(null);
+                          setSearchCode("");
+                        }}
+                        className="px-6 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all"
+                      >
+                        Tra cứu sinh viên khác
+                      </button>
+                    </div>
+                  </div>
                 )}
-                Tra cứu & Tiếp tục chụp ảnh
-              </button>
-            </form>
+
+                {/* 2. TRẠNG THÁI: CHỜ IN THẺ (SUBMITTED) -> Cho phép chụp lại ảnh mới */}
+                {existingCardPhoto.status === "SUBMITTED" && (
+                  <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-amber-400 shadow-md space-y-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <Clock className="w-7 h-7" />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+                          Hồ sơ đang chờ in thẻ
+                        </span>
+                        <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                          Đã Tiếp Nhận Ảnh Thẻ
+                        </h2>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
+                      <div className="text-center">
+                        <div className="mx-auto w-32 aspect-3/4 rounded-xl overflow-hidden shadow-md border-2 border-white bg-slate-200">
+                          <img
+                            src={existingCardPhoto.croppedUrl}
+                            alt="Ảnh thẻ hiện tại"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-500 mt-2 block">
+                          Ảnh đang chờ duyệt in
+                        </span>
+                      </div>
+
+                      <div className="sm:col-span-2 space-y-2 text-xs">
+                        <div className="text-sm font-bold text-slate-900">
+                          {student.fullName}
+                        </div>
+                        <div>
+                          Mã số sinh viên: <strong className="text-blue-700 font-mono text-sm">{student.studentCode}</strong>
+                        </div>
+                        <div>
+                          Lớp: <strong className="text-slate-800">{student.class?.name}</strong>
+                        </div>
+                        <div>
+                          Khoa: <strong className="text-slate-800">{student.class?.faculty?.name}</strong>
+                        </div>
+                        <div className="text-slate-500">
+                          Thời gian nộp: {new Date(existingCardPhoto.createdAt).toLocaleString("vi-VN")}
+                        </div>
+                        <div className="pt-2">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-bold">
+                            <Clock className="w-4 h-4" /> Đang trong hàng đợi in thẻ
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Hướng dẫn chụp lại nếu muốn thay đổi */}
+                    <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl flex items-start gap-3 text-blue-900 text-xs">
+                      <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <div className="font-bold">Bạn muốn đổi hoặc chụp lại ảnh đẹp hơn?</div>
+                        <p className="text-blue-800 leading-relaxed">
+                          Hồ sơ hiện vẫn đang ở trạng thái Chờ in. Bạn có thể chụp lại ảnh mới hoặc tải ảnh khác để thay thế ảnh hiện tại trước khi xưởng in thực hiện in thẻ.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-3 justify-between items-center pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudent(null);
+                          setExistingCardPhoto(null);
+                          setSearchCode("");
+                        }}
+                        className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all text-center"
+                      >
+                        Tra cứu sinh viên khác
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setStep(2)}
+                        className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        Chụp lại ảnh mới / Tải ảnh khác
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. TRẠNG THÁI: YÊU CẦU CHỤP LẠI (REJECTED) -> Nổi bật lý do và CTA chụp lại ngay */}
+                {existingCardPhoto.status === "REJECTED" && (
+                  <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-rose-500 shadow-lg space-y-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                        <AlertTriangle className="w-7 h-7" />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
+                          Hồ sơ ảnh thẻ chưa đạt chuẩn
+                        </span>
+                        <h2 className="text-xl sm:text-2xl font-black text-rose-700 mt-1">
+                          Yêu Cầu Chụp Lại Ảnh Thẻ
+                        </h2>
+                      </div>
+                    </div>
+
+                    {/* Hộp lý do yêu cầu chụp lại từ Quản trị viên */}
+                    <div className="p-4 bg-rose-50/80 border-2 border-rose-300 rounded-2xl text-xs space-y-1.5">
+                      <div className="flex items-center gap-2 text-rose-900 font-bold text-sm">
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                        Lý do yêu cầu chụp lại từ Cán bộ quản lý:
+                      </div>
+                      <div className="text-rose-800 text-sm font-semibold pl-6 leading-relaxed">
+                        &quot;{existingCardPhoto.adminNote || "Ảnh chụp không đạt tiêu chuẩn (mờ, tối, sai góc chụp hoặc sai tỷ lệ). Vui lòng chụp lại ảnh rõ nét, chính diện."}&quot;
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
+                      <div className="text-center">
+                        <div className="relative mx-auto w-32 aspect-3/4 rounded-xl overflow-hidden shadow-md border-2 border-rose-400 bg-slate-200">
+                          <img
+                            src={existingCardPhoto.croppedUrl}
+                            alt="Ảnh thẻ bị từ chối"
+                            className="w-full h-full object-cover filter contrast-90"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 py-1 bg-rose-600/90 text-white text-[10px] font-bold">
+                            Ảnh chưa đạt
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-2 space-y-2 text-xs">
+                        <div className="text-sm font-bold text-slate-900">
+                          {student.fullName}
+                        </div>
+                        <div>
+                          Mã số sinh viên: <strong className="text-blue-700 font-mono text-sm">{student.studentCode}</strong>
+                        </div>
+                        <div>
+                          Lớp: <strong className="text-slate-800">{student.class?.name}</strong>
+                        </div>
+                        <div>
+                          Khoa: <strong className="text-slate-800">{student.class?.faculty?.name}</strong>
+                        </div>
+                        <div className="text-slate-500">
+                          Thời gian kiểm duyệt: {new Date(existingCardPhoto.createdAt).toLocaleString("vi-VN")}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Hướng dẫn tiêu chuẩn */}
+                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-2 text-slate-700">
+                      <div className="font-bold text-slate-900">Lưu ý khi chụp lại ảnh:</div>
+                      <ul className="list-disc list-inside space-y-1 text-slate-600">
+                        <li>Đứng nơi có đủ ánh sáng, tránh đứng ngược sáng hoặc bóng đổ trên mặt.</li>
+                        <li>Căn chỉnh khuôn mặt vào đúng vòng tròn hình oval hướng dẫn trên màn hình.</li>
+                        <li>Tư thế ngay ngắn, nhìn thẳng vào camera, trang phục gọn gàng lịch sự.</li>
+                      </ul>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-3 justify-between items-center pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudent(null);
+                          setExistingCardPhoto(null);
+                          setSearchCode("");
+                        }}
+                        className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all text-center"
+                      >
+                        Tra cứu sinh viên khác
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setStep(2)}
+                        className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
+                      >
+                        <Camera className="w-5 h-5" />
+                        Tiến Hành Chụp Lại Ảnh Mới Ngay
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
         {/* ================= STEP 2: CHỤP ẢNH / TẢI ẢNH ================= */}
         {step === 2 && student && (
           <div className="max-w-4xl mx-auto space-y-6">
+            {/* Banner nếu sinh viên đang chụp lại ảnh */}
+            {existingCardPhoto?.status === "REJECTED" && (
+              <div className="p-4 bg-rose-50 border-2 border-rose-300 rounded-2xl flex items-start gap-3 text-rose-900 text-xs">
+                <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-sm text-rose-900">Bạn đang chụp lại ảnh thẻ theo yêu cầu</div>
+                  <p className="text-rose-800 leading-relaxed">
+                    Lý do yêu cầu chụp lại: <strong>{existingCardPhoto.adminNote || "Ảnh cũ chưa đạt chuẩn"}</strong>. Hãy chú ý ánh sáng và căn chỉnh khuôn mặt vào giữa khung oval.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {existingCardPhoto?.status === "SUBMITTED" && (
+              <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl flex items-start gap-3 text-amber-900 text-xs">
+                <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-sm text-amber-900">Chụp lại ảnh thay thế hồ sơ đang chờ in</div>
+                  <p className="text-amber-800 leading-relaxed">
+                    Ảnh mới sau khi chụp/tải lên sẽ tự động ghi đè và thay thế ảnh trước đó trong hàng đợi in thẻ.
+                  </p>
+                </div>
+              </div>
+            )}
             {/* Student Info Bar */}
             <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div className="flex items-center gap-3">
