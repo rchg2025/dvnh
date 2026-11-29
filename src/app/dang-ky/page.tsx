@@ -242,13 +242,16 @@ export default function DangKyPage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
 
-      <main className="flex-1 py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
+      <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 lg:px-10 max-w-[1600px] mx-auto w-full">
         {/* Header Breadcrumb */}
-        <div className="mb-8 text-center sm:text-left">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        <div className="mb-6 sm:mb-8 text-center sm:text-left">
+          <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block mb-1">
+            Dịch Vụ Hành Chính Công Trực Tuyến
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
             Đăng Ký Cấp Giấy Xác Nhận & Chứng Nhận
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-600">
+          <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-3xl">
             Học sinh - Sinh viên chỉ cần tra cứu Mã HSSV, chọn loại giấy tờ cần cấp và tải lên hồ sơ liên quan. Không cần đăng nhập tài khoản.
           </p>
         </div>
@@ -506,21 +509,21 @@ export default function DangKyPage() {
                 <span>Đang tải danh mục các loại giấy...</span>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {certTypes.map((cert) => {
                   const isSelected = selectedCertTypeId === cert.id;
                   return (
                     <div
                       key={cert.id}
                       onClick={() => setSelectedCertTypeId(cert.id)}
-                      className={`p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all ${
+                      className={`p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                         isSelected
                           ? "border-blue-600 bg-blue-50/50 shadow-sm"
                           : "border-slate-200 hover:border-slate-300 bg-white"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1">
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span
                               className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
@@ -529,28 +532,25 @@ export default function DangKyPage() {
                             >
                               {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white"></span>}
                             </span>
-                            <h3 className="font-bold text-slate-900 text-base">{cert.name}</h3>
+                            <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug">{cert.name}</h3>
                           </div>
-                          <p className="text-sm text-slate-600 pl-6 leading-relaxed">
-                            {cert.description}
-                          </p>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">
+                          <span className="shrink-0 px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">
                             {cert.fee === 0 ? "Miễn phí" : `${cert.fee.toLocaleString("vi-VN")} đ`}
                           </span>
                         </div>
+                        <p className="text-xs sm:text-sm text-slate-600 pl-6 leading-relaxed line-clamp-3">
+                          {cert.description}
+                        </p>
                       </div>
 
-                      <div className="mt-3 pl-6 flex flex-wrap items-center gap-4 text-xs text-slate-500 border-t border-slate-100/80 pt-2.5">
+                      <div className="mt-4 pl-6 flex flex-col gap-1.5 text-xs text-slate-500 border-t border-slate-100/80 pt-2.5">
                         <span className="flex items-center gap-1 font-medium text-slate-700">
-                          <Clock className="w-3.5 h-3.5 text-blue-600" />
+                          <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                           Thời gian xử lý: {cert.processingDays} ngày làm việc
                         </span>
                         {cert.requiredDocsList && cert.requiredDocsList.length > 0 && (
-                          <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium">
-                            Yêu cầu nộp kèm: {cert.requiredDocsList.length} giấy tờ minh chứng
+                          <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium inline-block w-fit">
+                            Yêu cầu nộp kèm: {cert.requiredDocsList.length} giấy tờ
                           </span>
                         )}
                       </div>

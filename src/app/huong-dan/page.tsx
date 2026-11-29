@@ -41,7 +41,7 @@ export default function HuongDanPage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
 
-      <main className="flex-1 py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full space-y-10">
+      <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 lg:px-10 max-w-[1600px] mx-auto w-full space-y-10">
         <div className="text-center sm:text-left">
           <span className="text-xs font-bold uppercase tracking-widest text-blue-700 block">
             Dành cho Người học

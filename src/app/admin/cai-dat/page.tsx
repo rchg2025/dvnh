@@ -97,7 +97,7 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
+    <div className="space-y-8 w-full max-w-[1600px] mx-auto">
       <div>
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">
           Cài Đặt Hệ Thống & Lưu Trữ

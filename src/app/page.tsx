@@ -31,7 +31,7 @@ export default async function HomePage() {
         <section className="relative overflow-hidden bg-gradient-to-b from-blue-900 via-blue-800 to-indigo-900 text-white py-16 sm:py-24">
           <div className="absolute inset-0 bg-[radial-gradient(#ffffff15_1px,transparent_1px)] [background-size:20px_20px] opacity-40"></div>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+          <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-blue-200 text-xs sm:text-sm font-medium mb-6 border border-white/15">
               <Sparkles className="w-4 h-4 text-amber-300" />
               Cổng dịch vụ hành chính trực tuyến 24/7 dành cho Người học
@@ -88,7 +88,7 @@ export default async function HomePage() {
 
         {/* ================= 4-STEP PROCEDURE ================= */}
         <section className="py-14 sm:py-20 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-12">
               <span className="text-blue-700 font-bold text-xs uppercase tracking-widest block">
                 Quy Trình 4 Bước
@@ -147,7 +147,7 @@ export default async function HomePage() {
 
         {/* ================= CERTIFICATE TYPES LIST ================= */}
         <section className="py-14 sm:py-20 bg-slate-100/70 border-t border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-10">
               <div>
                 <span className="text-blue-700 font-bold text-xs uppercase tracking-widest block">
@@ -210,7 +210,7 @@ export default async function HomePage() {
 
         {/* ================= CAMPUSES & SUPPORT BANNER ================= */}
         <section className="py-14 sm:py-20 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-8 sm:p-12 shadow-xl">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
                 <div className="space-y-4">

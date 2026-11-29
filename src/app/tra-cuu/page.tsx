@@ -228,25 +228,28 @@ function TraCuuContent() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
 
-      <main className="flex-1 py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
+      <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 lg:px-10 max-w-[1600px] mx-auto w-full">
         {/* Page Header */}
-        <div className="mb-8 text-center sm:text-left">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        <div className="mb-6 sm:mb-8 text-center sm:text-left">
+          <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block mb-1">
+            Cổng Thông Tin Trực Tuyến
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
             Tra Cứu Tiến Độ & Tải Giấy Xác Nhận
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-600">
-            Nhập Mã hồ sơ (ví dụ: <code className="bg-slate-200 px-1.5 py-0.5 rounded text-blue-700 font-mono">HS-202611-0001</code>) hoặc Mã HSSV để theo dõi tiến trình xử lý và tải văn bản điện tử hoàn tất.
+          <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-3xl">
+            Nhập Mã hồ sơ (ví dụ: <code className="bg-slate-200 px-1.5 py-0.5 rounded text-blue-700 font-mono font-bold">HS-202611-0001</code>) hoặc Mã HSSV để theo dõi tiến trình xử lý và tải văn bản điện tử hoàn tất.
           </p>
         </div>
 
         {/* Search Bar Form */}
-        <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm mb-8">
+        <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-xs mb-8">
           <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
               <input
                 type="text"
-                placeholder="Nhập Mã hồ sơ (HS-...) hoặc Mã HSSV..."
+                placeholder="Nhập Mã hồ sơ (HS-...) hoặc Mã HSSV (VD: 202500004)..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-slate-900 font-medium text-base shadow-xs"
@@ -255,7 +258,7 @@ function TraCuuContent() {
             <button
               type="submit"
               disabled={isLoading}
-              className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50"
+              className="px-8 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {isLoading ? (
                 <>
@@ -279,7 +282,7 @@ function TraCuuContent() {
                 setQuery("HS-202611-0001");
                 performSearch("HS-202611-0001");
               }}
-              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-blue-700 font-mono cursor-pointer transition-colors"
+              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-blue-700 font-mono cursor-pointer transition-colors font-semibold"
             >
               HS-202611-0001 (Đã duyệt)
             </button>
@@ -288,7 +291,7 @@ function TraCuuContent() {
                 setQuery("HS-202611-0002");
                 performSearch("HS-202611-0002");
               }}
-              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-blue-700 font-mono cursor-pointer transition-colors"
+              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-blue-700 font-mono cursor-pointer transition-colors font-semibold"
             >
               HS-202611-0002 (Chờ duyệt)
             </button>
@@ -297,7 +300,7 @@ function TraCuuContent() {
                 setQuery("202500004");
                 performSearch("202500004");
               }}
-              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-blue-700 font-mono cursor-pointer transition-colors"
+              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-blue-700 font-mono cursor-pointer transition-colors font-semibold"
             >
               202500004 (Tra theo Mã SV)
             </button>
@@ -317,14 +320,14 @@ function TraCuuContent() {
 
         {/* ================= RESULT: SINGLE REQUEST DETAIL ================= */}
         {resultType === "SINGLE" && singleRequest && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-6 p-6 sm:p-8">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden space-y-6 p-6 sm:p-10">
             {/* Header hồ sơ */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-5">
               <div>
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-                  Chi tiết hồ sơ đăng ký
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  Hồ sơ đăng ký cấp giấy
                 </span>
-                <div className="text-2xl font-black font-mono text-blue-700 mt-0.5">
+                <div className="text-2xl sm:text-3xl font-black font-mono text-blue-700 mt-0.5">
                   {singleRequest.requestCode}
                 </div>
               </div>
@@ -336,14 +339,14 @@ function TraCuuContent() {
 
             {/* KHUNG TẢI GIẤY XÁC NHẬN / CHỨNG NHẬN (KHI ĐÃ DUYỆT) */}
             {(singleRequest.status === "APPROVED" || singleRequest.status === "COMPLETED") && (
-              <div className="p-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                    <FileCheck2 className="w-6 h-6 text-white" />
+              <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md space-y-4">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                    <FileCheck2 className="w-7 h-7 text-white" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg">Giấy Xác Nhận / Chứng Nhận Của Bạn Đã Sẵn Sàng!</h3>
-                    <p className="text-sm text-emerald-50 mt-1">
+                    <h3 className="font-extrabold text-xl sm:text-2xl">Giấy Xác Nhận / Chứng Nhận Của Bạn Đã Sẵn Sàng!</h3>
+                    <p className="text-sm sm:text-base text-emerald-50 mt-1 max-w-2xl leading-relaxed">
                       Nhà trường đã ký duyệt và cấp văn bản điện tử chính thức. Bạn có thể bấm nút bên dưới để tải về hoặc in trực tiếp.
                     </p>
                   </div>
@@ -356,13 +359,13 @@ function TraCuuContent() {
                       target="_blank"
                       rel="noreferrer"
                       download
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-emerald-800 font-bold text-sm shadow-md hover:bg-emerald-50 transition-all hover:scale-105"
+                      className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-white text-emerald-800 font-extrabold text-sm sm:text-base shadow-lg hover:bg-emerald-50 transition-all hover:scale-105"
                     >
-                      <Download className="w-4 h-4" />
+                      <Download className="w-5 h-5" />
                       Tải Giấy Chứng Nhận / Xác Nhận Về Máy (PDF)
                     </a>
                   ) : (
-                    <div className="text-xs bg-white/20 px-4 py-2 rounded-xl text-white">
+                    <div className="text-xs bg-white/20 px-4 py-2.5 rounded-xl text-white font-medium">
                       Giấy tờ bản cứng đã in xong. Vui lòng mang thẻ HSSV đến Phòng Đào tạo để nhận trực tiếp.
                     </div>
                   )}
@@ -372,17 +375,17 @@ function TraCuuContent() {
 
             {/* Phản hồi từ Quản trị viên / Cán bộ xử lý */}
             {singleRequest.adminFeedback && (
-              <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 text-slate-800 space-y-1">
+              <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/70 border border-blue-200 text-slate-800 space-y-1.5">
                 <div className="text-xs font-bold text-blue-900 flex items-center gap-1.5 uppercase tracking-wider">
-                  <Info className="w-4 h-4 text-blue-700" />
+                  <Info className="w-4 h-4 text-blue-700 shrink-0" />
                   Thông báo & Hướng dẫn từ Cán bộ xử lý:
                 </div>
-                <p className="text-sm text-slate-700 pl-5 leading-relaxed">
+                <p className="text-sm sm:text-base text-slate-800 pl-5 leading-relaxed font-medium">
                   {singleRequest.adminFeedback}
                 </p>
                 {singleRequest.reviewerName && (
-                  <div className="text-xs text-slate-400 pl-5 pt-1">
-                    Người duyệt: {singleRequest.reviewerName} • Ngày duyệt:{" "}
+                  <div className="text-xs text-slate-500 pl-5 pt-1">
+                    Người duyệt: <strong className="text-slate-700">{singleRequest.reviewerName}</strong> • Ngày duyệt:{" "}
                     {singleRequest.reviewedAt
                       ? new Date(singleRequest.reviewedAt).toLocaleDateString("vi-VN")
                       : "Mới đây"}
@@ -391,93 +394,101 @@ function TraCuuContent() {
               </div>
             )}
 
-            {/* Thông tin hồ sơ chi tiết */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm pt-2">
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-400 block font-medium">Họ và tên sinh viên:</span>
-                <span className="font-bold text-slate-900 text-base">
-                  {singleRequest.student?.fullName || "Chưa xác định"}
+            {/* Thông tin hồ sơ chi tiết 2 cột rộng */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+              {/* Cột 1: Thông tin sinh viên */}
+              <div className="p-5 sm:p-6 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block border-b border-slate-200 pb-2">
+                  Thông tin Sinh viên
                 </span>
-                <span className="text-xs text-blue-700 font-semibold block mt-0.5">
-                  MSSV: {singleRequest.student?.studentCode}
-                </span>
+                <div className="space-y-3 text-sm">
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Họ và tên:</span>
+                    <strong className="text-slate-900 text-base">{singleRequest.student?.fullName || "Chưa xác định"}</strong>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Mã HSSV:</span>
+                    <strong className="text-blue-700 font-mono text-base">{singleRequest.student?.studentCode}</strong>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Lớp học:</span>
+                    <span className="font-semibold text-slate-800">{singleRequest.student?.className}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Khoa trực thuộc:</span>
+                    <span className="font-semibold text-slate-800">{singleRequest.student?.facultyName}</span>
+                  </div>
+                  {singleRequest.student?.dateOfBirth && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-500">Ngày sinh:</span>
+                      <span className="text-slate-800 font-medium">{singleRequest.student?.dateOfBirth}</span>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-400 block font-medium">Lớp & Khoa:</span>
-                <span className="font-semibold text-slate-900 block">
-                  {singleRequest.student?.className}
+              {/* Cột 2: Chi tiết giấy tờ */}
+              <div className="p-5 sm:p-6 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block border-b border-slate-200 pb-2">
+                  Chi tiết yêu cầu cấp giấy
                 </span>
-                <span className="text-xs text-slate-600 block mt-0.5">
-                  {singleRequest.student?.facultyName}
-                </span>
-              </div>
-
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-400 block font-medium">Loại giấy đăng ký:</span>
-                <span className="font-bold text-slate-900 block">
-                  {singleRequest.certificateType?.name}
-                </span>
-                <span className="text-xs text-slate-500 mt-1 block">
-                  Số lượng: <strong>{singleRequest.quantity} bản</strong>
-                </span>
-              </div>
-
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-400 block font-medium">Ngày nộp & Thời hạn:</span>
-                <span className="font-semibold text-slate-900 block">
-                  {new Date(singleRequest.createdAt).toLocaleDateString("vi-VN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                  })}
-                </span>
-                <span className="text-xs text-slate-500 mt-1 block">
-                  Thời gian giải quyết: {singleRequest.certificateType?.processingDays} ngày làm việc
-                </span>
-              </div>
-
-              <div className="sm:col-span-2 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-400 block font-medium">Mục đích xin cấp:</span>
-                <p className="font-medium text-slate-800 mt-0.5">{singleRequest.purpose}</p>
-                {singleRequest.note && (
-                  <p className="text-xs text-slate-500 mt-1 italic">
-                    Ghi chú sinh viên: &ldquo;{singleRequest.note}&rdquo;
-                  </p>
-                )}
-              </div>
-
-              {/* Danh sách file đính kèm */}
-              {singleRequest.attachedFilesParsed && singleRequest.attachedFilesParsed.length > 0 && (
-                <div className="sm:col-span-2 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                  <span className="text-xs text-slate-400 block font-medium mb-2">
-                    Tài liệu sinh viên đã tải lên Google Team Drive ({singleRequest.attachedFilesParsed.length} file):
-                  </span>
-                  <div className="space-y-1.5">
-                    {singleRequest.attachedFilesParsed.map((f, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center justify-between p-2 bg-white rounded-lg text-xs border border-slate-200"
-                      >
-                        <span className="truncate pr-2 font-medium text-slate-800">{f.name}</span>
-                        {f.url && f.url !== "#" && (
-                          <a
-                            href={f.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-blue-600 hover:text-blue-800 flex items-center gap-1 shrink-0 font-medium"
-                          >
-                            Xem file <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </div>
-                    ))}
+                <div className="space-y-3 text-sm">
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Loại văn bản:</span>
+                    <strong className="text-slate-900 text-right">{singleRequest.certificateType.name}</strong>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Số lượng:</span>
+                    <span className="font-semibold text-slate-800">{singleRequest.quantity} bản</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Lệ phí:</span>
+                    <span className="font-semibold text-slate-800">
+                      {singleRequest.certificateType.fee === 0
+                        ? "Miễn phí"
+                        : `${(singleRequest.certificateType.fee * singleRequest.quantity).toLocaleString("vi-VN")} đ`}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">SĐT liên hệ:</span>
+                    <span className="text-slate-800 font-medium">{singleRequest.contactPhone}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Mục đích:</span>
+                    <span className="text-slate-800 font-medium text-right max-w-xs">{singleRequest.purpose}</span>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
+
+            {/* Danh sách file đính kèm (Full Width) */}
+            {singleRequest.attachedFilesParsed && singleRequest.attachedFilesParsed.length > 0 && (
+              <div className="p-5 sm:p-6 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block border-b border-slate-200 pb-2">
+                  Tài liệu minh chứng sinh viên đã nộp lên Google Team Drive ({singleRequest.attachedFilesParsed.length} file):
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {singleRequest.attachedFilesParsed.map((f, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-3 bg-white rounded-xl text-xs sm:text-sm border border-slate-200 shadow-2xs hover:border-blue-400 transition-colors"
+                    >
+                      <span className="truncate pr-3 font-medium text-slate-800">{f.name}</span>
+                      {f.url && f.url !== "#" && (
+                        <a
+                          href={f.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-blue-600 hover:text-blue-800 flex items-center gap-1 shrink-0 font-bold bg-blue-50 px-2.5 py-1.5 rounded-lg transition-colors"
+                        >
+                          Xem file <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
