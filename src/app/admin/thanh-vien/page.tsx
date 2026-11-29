@@ -291,7 +291,7 @@ export default function UserManagementPage() {
             placeholder="Tìm theo Tên đăng nhập hoặc Họ và tên..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           />
         </div>
       </div>
@@ -462,11 +462,11 @@ export default function UserManagementPage() {
                   onChange={(e) => setFormData({ ...formData, username: e.target.value.toLowerCase() })}
                   disabled={!!editingUser}
                   placeholder="VD: cbql01, lethithuy..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold disabled:bg-slate-100 disabled:text-slate-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 font-mono font-bold focus:ring-2 focus:ring-blue-500 focus:outline-hidden disabled:bg-slate-100 disabled:text-slate-500"
                   required
                 />
                 {!editingUser && (
-                  <span className="text-[11px] text-slate-400 mt-0.5 block">
+                  <span className="text-[11px] text-slate-500 mt-1 block">
                     Viết thường không dấu, dùng để đăng nhập hệ thống.
                   </span>
                 )}
@@ -481,7 +481,7 @@ export default function UserManagementPage() {
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                   placeholder="VD: Lê Thị Thúy"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
                   required
                 />
               </div>
@@ -496,7 +496,7 @@ export default function UserManagementPage() {
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   placeholder={editingUser ? "Nhập mật khẩu mới nếu muốn đổi..." : "Tối thiểu 6 ký tự"}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 font-mono focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
                   required={!editingUser}
                 />
               </div>
@@ -561,7 +561,7 @@ export default function UserManagementPage() {
                 <select
                   value={formData.active ? "true" : "false"}
                   onChange={(e) => setFormData({ ...formData, active: e.target.value === "true" })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
                 >
                   <option value="true">Đang hoạt động (Cho phép đăng nhập)</option>
                   <option value="false">Tạm khóa (Ngăn đăng nhập)</option>
