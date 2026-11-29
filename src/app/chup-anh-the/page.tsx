@@ -58,11 +58,13 @@ export default function StudentCardPhotoCapturePage() {
 
   // Camera states
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("user");
   const [cameraError, setCameraError] = useState("");
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isCameraLoading, setIsCameraLoading] = useState(false);
 
   // Tự động chụp (Auto-capture)
   const [autoCaptureEnabled, setAutoCaptureEnabled] = useState(true);
@@ -113,54 +115,110 @@ export default function StudentCardPhotoCapturePage() {
   };
 
   // 2. Khởi tạo Camera
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch {}
+      });
+      streamRef.current = null;
+    }
+    setStream(null);
+    setCameraActive(false);
+    setIsVideoPlaying(false);
+  }, []);
+
   const startCamera = useCallback(async (facing: "user" | "environment" = cameraFacing) => {
     setCameraError("");
+    setIsCameraLoading(true);
+    setIsVideoPlaying(false);
+
+    // Dừng stream cũ an toàn
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch {}
+      });
+      streamRef.current = null;
+    }
+
+    if (typeof navigator === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError(
+        "Trình duyệt hoặc thiết bị của bạn không hỗ trợ mở camera trực tiếp. Vui lòng chuyển sang chế độ 'Tải ảnh có sẵn'."
+      );
+      setIsCameraLoading(false);
+      setCameraActive(false);
+      return;
+    }
+
     try {
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
+      let mediaStream: MediaStream;
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: facing,
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+      } catch (errConstraint) {
+        console.warn("Retrying with simple video constraint:", errConstraint);
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
       }
 
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: facing,
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      });
-
+      streamRef.current = mediaStream;
       setStream(mediaStream);
       setCameraActive(true);
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = mediaStream;
-        videoRef.current.play();
-      }
     } catch (err: any) {
       console.error("Camera error:", err);
-      setCameraError(
-        "Không thể mở Camera. Vui lòng cấp quyền truy cập máy ảnh hoặc chuyển sang chế độ Tải ảnh lên."
-      );
+      let errMsg = "Không thể mở máy ảnh. Vui lòng cấp quyền truy cập Camera trên trình duyệt.";
+      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+        errMsg = "Quyền truy cập Camera bị từ chối. Vui lòng cấp quyền truy cập máy ảnh trong cài đặt trình duyệt để tiếp tục.";
+      } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+        errMsg = "Không tìm thấy thiết bị máy ảnh nào kết nối với thiết bị.";
+      }
+      setCameraError(errMsg);
       setCameraActive(false);
+    } finally {
+      setIsCameraLoading(false);
     }
-  }, [cameraFacing, stream]);
+  }, [cameraFacing]);
 
-  // Dừng camera
-  const stopCamera = useCallback(() => {
+  // Gắn stream vào video element an toàn mỗi khi stream sẵn sàng
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
     if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-      setStream(null);
+      video.srcObject = stream;
+      video.muted = true;
+      const playPromise = video.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            setIsVideoPlaying(true);
+          })
+          .catch((err) => {
+            console.warn("Video play interrupted or auto-play prevented:", err);
+          });
+      }
+    } else {
+      video.srcObject = null;
+      setIsVideoPlaying(false);
     }
-    setCameraActive(false);
-  }, [stream]);
+  }, [stream, mode, step]);
 
   // Đổi camera trước/sau
   const handleSwitchCamera = () => {
     const nextFacing = cameraFacing === "user" ? "environment" : "user";
     setCameraFacing(nextFacing);
-    if (cameraActive) {
-      startCamera(nextFacing);
-    }
+    startCamera(nextFacing);
   };
 
   // Mở camera khi chuyển sang Step 2 chế độ camera
@@ -177,14 +235,14 @@ export default function StudentCardPhotoCapturePage() {
 
   // Phân tích chất lượng khung hình liên tục (kiểm tra độ sáng & ổn định để tự động chụp)
   useEffect(() => {
-    if (!cameraActive || !autoCaptureEnabled || step !== 2 || countdown !== null) return;
+    if (!cameraActive || !autoCaptureEnabled || step !== 2 || countdown !== null || !isVideoPlaying) return;
 
     let intervalId: any = null;
     let stableFrames = 0;
 
     intervalId = setInterval(() => {
       const video = videoRef.current;
-      if (!video || video.readyState < 2) return;
+      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
 
       const canvas = document.createElement("canvas");
       canvas.width = 160;
@@ -203,20 +261,20 @@ export default function StudentCardPhotoCapturePage() {
       }
       const avgBrightness = totalBrightness / (data.length / 4);
 
-      if (avgBrightness < 60) {
+      if (avgBrightness < 50) {
         setQualityGood(false);
         setQualityText("Ánh sáng quá tối, vui lòng bật thêm đèn hoặc đứng nơi sáng hơn");
         stableFrames = 0;
-      } else if (avgBrightness > 220) {
+      } else if (avgBrightness > 225) {
         setQualityGood(false);
         setQualityText("Ánh sáng bị chói quá mức, vui lòng tránh ngược sáng");
         stableFrames = 0;
       } else {
         stableFrames += 1;
         setQualityGood(true);
-        setQualityText("Ánh sáng & Góc chụp chuẩn! Giữ yên để chụp...");
+        setQualityText("Khung hình chuẩn! Giữ yên để chụp...");
 
-        if (stableFrames >= 3) {
+        if (stableFrames >= 4) {
           // Kích hoạt đếm ngược tự động chụp
           clearInterval(intervalId);
           startCountdown();
@@ -227,7 +285,7 @@ export default function StudentCardPhotoCapturePage() {
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
-  }, [cameraActive, autoCaptureEnabled, step, countdown]);
+  }, [cameraActive, autoCaptureEnabled, step, countdown, isVideoPlaying]);
 
   // Bắt đầu đếm ngược 3..2..1 rồi chụp
   const startCountdown = () => {
@@ -249,7 +307,10 @@ export default function StudentCardPhotoCapturePage() {
   // Chụp ảnh từ Video Stream và cắt ảnh 3x4
   const captureFromVideo = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      alert("Chưa nhận được khung hình từ máy ảnh. Vui lòng thử lại!");
+      return;
+    }
 
     const fullCanvas = document.createElement("canvas");
     fullCanvas.width = video.videoWidth || 1280;
@@ -575,15 +636,24 @@ export default function StudentCardPhotoCapturePage() {
             {mode === "camera" && (
               <div className="bg-slate-900 rounded-3xl p-4 sm:p-6 text-white space-y-4 shadow-xl">
                 {cameraError ? (
-                  <div className="py-12 text-center space-y-3">
-                    <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" />
-                    <p className="text-sm text-slate-300 max-w-md mx-auto">{cameraError}</p>
-                    <button
-                      onClick={() => setMode("upload")}
-                      className="px-4 py-2 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700"
-                    >
-                      Chuyển sang Tải ảnh có sẵn
-                    </button>
+                  <div className="py-12 text-center space-y-4">
+                    <AlertCircle className="w-12 h-12 text-rose-400 mx-auto" />
+                    <p className="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">{cameraError}</p>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                      <button
+                        onClick={() => startCamera()}
+                        className="px-4 py-2.5 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 transition-all flex items-center gap-1.5 shadow-md"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        Thử lại mở máy ảnh
+                      </button>
+                      <button
+                        onClick={() => setMode("upload")}
+                        className="px-4 py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-200 hover:bg-slate-700 transition-all"
+                      >
+                        Chuyển sang Tải ảnh có sẵn
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <>
@@ -594,10 +664,40 @@ export default function StudentCardPhotoCapturePage() {
                         autoPlay
                         playsInline
                         muted
-                        className={`w-full h-full object-cover ${
+                        onLoadedMetadata={() => {
+                          if (videoRef.current) {
+                            videoRef.current.play().then(() => setIsVideoPlaying(true)).catch(() => {});
+                          }
+                        }}
+                        onPlay={() => setIsVideoPlaying(true)}
+                        className={`absolute inset-0 w-full h-full object-cover ${
                           cameraFacing === "user" ? "scale-x-[-1]" : ""
                         }`}
                       />
+
+                      {/* Loading / Ready indicator when video is not actively streaming */}
+                      {(!isVideoPlaying || isCameraLoading) && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/85 z-10 p-4 text-center">
+                          <Loader2 className="w-8 h-8 text-blue-400 animate-spin mb-3" />
+                          <p className="text-xs text-slate-200 font-medium">Đang kết nối camera...</p>
+                          <p className="text-[11px] text-slate-400 mt-1 max-w-xs">
+                            Nếu trình duyệt yêu cầu cấp quyền máy ảnh, vui lòng chọn &quot;Cho phép&quot;
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (videoRef.current && stream) {
+                                videoRef.current.play().then(() => setIsVideoPlaying(true)).catch(() => startCamera());
+                              } else {
+                                startCamera();
+                              }
+                            }}
+                            className="mt-3 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs"
+                          >
+                            Bấm để kích hoạt hiển thị
+                          </button>
+                        </div>
+                      )}
 
                       {/* Silhouette Portrait Guide Overlay (3x4) */}
                       <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
