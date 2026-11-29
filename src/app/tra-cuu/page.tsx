@@ -176,7 +176,8 @@ function TraCuuContent() {
     return (
       <div className="bg-slate-50 p-4 sm:p-6 rounded-2xl border border-slate-200">
         <div className="flex items-center justify-between relative">
-          <div className="absolute top-1/2 left-6 right-6 -translate-y-1/2 h-1 bg-slate-200 -z-0">
+          {/* Thanh ngang nằm chính giữa tâm của các vòng tròn icon */}
+          <div className="absolute top-5 left-8 right-8 -translate-y-1/2 h-1 bg-slate-200 z-0">
             <div
               className={`h-full transition-all duration-500 ${
                 isStep3Done ? "w-full bg-emerald-500" : isStep2Done ? "w-1/2 bg-blue-500" : "w-0"
@@ -185,9 +186,9 @@ function TraCuuContent() {
           </div>
 
           {/* Nấc 1: Đã tiếp nhận */}
-          <div className="flex flex-col items-center text-center z-10">
+          <div className="flex flex-col items-center text-center relative z-10">
             <div
-              className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs transition-colors ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs ring-4 ring-slate-50 transition-colors ${
                 isStep1Done ? "bg-emerald-600 text-white shadow-xs" : "bg-slate-200 text-slate-600"
               }`}
             >
@@ -197,9 +198,9 @@ function TraCuuContent() {
           </div>
 
           {/* Nấc 2: Đang xử lý */}
-          <div className="flex flex-col items-center text-center z-10">
+          <div className="flex flex-col items-center text-center relative z-10">
             <div
-              className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs transition-colors ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs ring-4 ring-slate-50 transition-colors ${
                 isStep2Done ? "bg-blue-600 text-white shadow-xs" : "bg-slate-200 text-slate-500"
               }`}
             >
@@ -209,9 +210,9 @@ function TraCuuContent() {
           </div>
 
           {/* Nấc 3: Đã duyệt & Cấp giấy */}
-          <div className="flex flex-col items-center text-center z-10">
+          <div className="flex flex-col items-center text-center relative z-10">
             <div
-              className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs transition-colors ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs ring-4 ring-slate-50 transition-colors ${
                 isStep3Done ? "bg-emerald-600 text-white shadow-xs" : "bg-slate-200 text-slate-500"
               }`}
             >
