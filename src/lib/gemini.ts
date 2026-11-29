@@ -81,42 +81,67 @@ export async function testGeminiConnection(customConfig?: Partial<GeminiConfig>)
     );
 
     // 2. Thử gọi ping một truy vấn đơn giản với cơ chế tự động thử model khả dụng
-    const testModels = [
-      config.preferredModel || "gemini-2.5-flash",
-      "gemini-2.0-flash",
+    // Ưu tiên các model có tỷ lệ Free Tier cao nhất để không bị chặn bởi chính sách GCP Project
+    const candidateModels = [
+      config.preferredModel,
       "gemini-1.5-flash",
-    ].filter(Boolean);
+      "gemini-1.5-flash-8b",
+      "gemini-2.0-flash",
+      "gemini-2.5-flash",
+      "gemini-1.5-pro",
+    ].filter(Boolean) as string[];
+
+    // Khử trùng lặp
+    const testModels = Array.from(new Set(candidateModels));
 
     let workingModel = "";
+    let workingApiVersion = "v1beta";
     let lastError = "";
 
     for (const modelId of testModels) {
-      try {
-        const pingRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${config.apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: "Ping" }] }],
-              generationConfig: { maxOutputTokens: 5 },
-            }),
-          }
-        );
+      // Thử cả v1beta lẫn v1
+      for (const apiVersion of ["v1beta", "v1"]) {
+        try {
+          const pingRes = await fetch(
+            `https://generativelanguage.googleapis.com/${apiVersion}/models/${modelId}:generateContent?key=${config.apiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: "ping" }] }],
+                generationConfig: { maxOutputTokens: 5 },
+              }),
+            }
+          );
 
-        if (pingRes.ok) {
-          workingModel = modelId;
-          break;
-        } else {
-          const pingErr = await pingRes.json().catch(() => ({}));
-          lastError = pingErr.error?.message || `HTTP ${pingRes.status}`;
+          if (pingRes.ok) {
+            workingModel = modelId;
+            workingApiVersion = apiVersion;
+            break;
+          } else {
+            const pingErr = await pingRes.json().catch(() => ({}));
+            lastError = pingErr.error?.message || `HTTP ${pingRes.status}`;
+          }
+        } catch (err: any) {
+          lastError = err.message || "Lỗi kết nối";
         }
-      } catch (err: any) {
-        lastError = err.message || "Lỗi kết nối";
       }
+      if (workingModel) break;
     }
 
     if (!workingModel) {
+      if (
+        lastError.toLowerCase().includes("free tier is not available") ||
+        lastError.toLowerCase().includes("billing")
+      ) {
+        return {
+          success: false,
+          message:
+            "Dự án Google Cloud hiện tại của bạn chưa mở gói Miễn phí (Free Tier) hoặc yêu cầu Billing. " +
+            "👉 CÁCH NHẬN KEY MIỄN PHÍ 100% (KHÔNG CẦN THẺ): Vào https://aistudio.google.com/app/apikey > Bấm nút 'Create API key' > Chọn mục 'Create API key in new project' (Tạo khóa trong dự án mới) để Google tự động kích hoạt Free Tier miễn phí không cần thông tin thanh toán.",
+        };
+      }
+
       return {
         success: false,
         message: `API Key hợp lệ nhưng không thể tạo phản hồi từ các model: ${lastError}`,
@@ -125,7 +150,7 @@ export async function testGeminiConnection(customConfig?: Partial<GeminiConfig>)
 
     return {
       success: true,
-      message: `Kết nối thành công tới Gemini AI! Model hoạt động tối ưu: ${workingModel}`,
+      message: `Kết nối thành công tới Gemini AI! Model hoạt động tối ưu: ${workingModel} (${workingApiVersion})`,
       activeModel: workingModel,
       availableModels: availableModelNames.slice(0, 10),
     };
@@ -159,13 +184,15 @@ export async function generateContentWithFallback({
     return { success: false, error: "Chưa cấu hình Gemini API Key trong hệ thống" };
   }
 
-  // Danh sách fallback tự động
+  // Danh sách fallback tự động với độ ưu tiên cao cho các model ổn định
   const modelQueue = [
-    config.preferredModel || "gemini-2.5-flash",
-    "gemini-2.0-flash",
+    config.preferredModel,
     "gemini-1.5-flash",
+    "gemini-1.5-flash-8b",
+    "gemini-2.0-flash",
+    "gemini-2.5-flash",
     "gemini-1.5-pro",
-  ];
+  ].filter(Boolean) as string[];
 
   // Khử trùng lặp
   const uniqueModels = Array.from(new Set(modelQueue));
@@ -184,35 +211,37 @@ export async function generateContentWithFallback({
   let lastError = "";
 
   for (const modelId of uniqueModels) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${config.apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts }],
-          }),
-        }
-      );
+    for (const apiVersion of ["v1beta", "v1"]) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/${apiVersion}/models/${modelId}:generateContent?key=${config.apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts }],
+            }),
+          }
+        );
 
-      if (res.ok) {
-        const data = await res.json();
-        const candidateText =
-          data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        return {
-          success: true,
-          text: candidateText,
-          modelUsed: modelId,
-        };
-      } else {
-        const errJson = await res.json().catch(() => ({}));
-        lastError = errJson.error?.message || `HTTP ${res.status}`;
-        console.warn(`[Gemini Fallback] Model ${modelId} thất bại: ${lastError}. Đang thử model tiếp theo...`);
+        if (res.ok) {
+          const data = await res.json();
+          const candidateText =
+            data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          return {
+            success: true,
+            text: candidateText,
+            modelUsed: `${modelId} (${apiVersion})`,
+          };
+        } else {
+          const errJson = await res.json().catch(() => ({}));
+          lastError = errJson.error?.message || `HTTP ${res.status}`;
+          console.warn(`[Gemini Fallback] Model ${modelId} (${apiVersion}) thất bại: ${lastError}. Đang thử tiếp theo...`);
+        }
+      } catch (err: any) {
+        lastError = err.message || "Lỗi mạng";
+        console.warn(`[Gemini Fallback] Lỗi gọi model ${modelId}:`, err);
       }
-    } catch (err: any) {
-      lastError = err.message || "Lỗi mạng";
-      console.warn(`[Gemini Fallback] Lỗi gọi model ${modelId}:`, err);
     }
   }
 
