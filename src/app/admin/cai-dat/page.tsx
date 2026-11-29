@@ -27,10 +27,8 @@ export default function AdminSettingsPage() {
     schoolName: "HỆ THỐNG ĐÀO TẠO CÔNG NGHỆ & DU LỊCH",
     departmentName: "PHÒNG ĐÀO TẠO & CÔNG TÁC NGƯỜI HỌC",
     addressCampus1: "47 Cao Lỗ, Phường Chánh Hưng, TP.HCM",
-    addressCampus2: "89-91 Bùi Minh Trực, Phường Bình Đông, TP.HCM",
-    addressCampus3: "1022 Tạ Quang Bửu, Phường Bình Đông, TP.HCM",
-    addressCampus4: "648/28 Cách Mạng Tháng Tám, Phường Nhiêu Lộc, TP.HCM",
-    addressCampus5: "235 Phan Văn Trị, Phường Bình Lợi Trung, TP.HCM",
+    addressCampus2: "648/28 Cách Mạng Tháng Tám, Phường Nhiêu Lộc, TP.HCM",
+    addressCampus3: "235 Phan Văn Trị, Phường Bình Lợi Trung, TP.HCM",
     hotline: "028.3868.9999",
     email: "dichvunguoidung@truong.edu.vn",
     workingHours: "Thứ 2 - Thứ 6 (Sáng 07:30 - 11:30, Chiều 13:00 - 17:00)",
@@ -291,7 +289,7 @@ GOOGLE_DRIVE_FOLDER_ID="1AbCdEfGhIjKlMnOpQrStUvWxYz"
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Địa chỉ Cơ sở 1 (Cao Lỗ)
+                Địa chỉ Cơ sở 1, 2, 3 (Cao Lỗ)
               </label>
               <input
                 type="text"
@@ -305,7 +303,7 @@ GOOGLE_DRIVE_FOLDER_ID="1AbCdEfGhIjKlMnOpQrStUvWxYz"
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Địa chỉ Cơ sở 2 (Bùi Minh Trực)
+                Địa chỉ Cơ sở 4, 5 (CMT8)
               </label>
               <input
                 type="text"
@@ -319,41 +317,13 @@ GOOGLE_DRIVE_FOLDER_ID="1AbCdEfGhIjKlMnOpQrStUvWxYz"
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Địa chỉ Cơ sở 3 (Tạ Quang Bửu)
+                Địa chỉ Cơ sở 6, 7 (Phan Văn Trị)
               </label>
               <input
                 type="text"
                 value={schoolInfo.addressCampus3 || ""}
                 onChange={(e) =>
                   setSchoolInfo({ ...schoolInfo, addressCampus3: e.target.value })
-                }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Địa chỉ Cơ sở 4, 5 (CMT8)
-              </label>
-              <input
-                type="text"
-                value={schoolInfo.addressCampus4 || ""}
-                onChange={(e) =>
-                  setSchoolInfo({ ...schoolInfo, addressCampus4: e.target.value })
-                }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Địa chỉ Cơ sở 6, 7 (Phan Văn Trị)
-              </label>
-              <input
-                type="text"
-                value={schoolInfo.addressCampus5 || ""}
-                onChange={(e) =>
-                  setSchoolInfo({ ...schoolInfo, addressCampus5: e.target.value })
                 }
                 className="w-full px-3 py-2 rounded-xl border border-slate-300"
               />

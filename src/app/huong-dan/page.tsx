@@ -29,7 +29,7 @@ export default function HuongDanPage() {
     },
     {
       q: "Tôi muốn nhận bản giấy có đóng dấu mộc đỏ thì làm thế nào?",
-      a: "Sau khi tra cứu thấy trạng thái 'Đã duyệt & Cấp giấy', bạn có thể đến trực tiếp Văn phòng Đào tạo tại cơ sở bạn theo học (Cơ sở Cao Lỗ, Bùi Minh Trực, Tạ Quang Bửu, CMT8 hoặc Phan Văn Trị), xuất trình Thẻ HSSV hoặc CCCD và đọc Mã hồ sơ để nhận bản cứng.",
+      a: "Sau khi tra cứu thấy trạng thái 'Đã duyệt & Cấp giấy', bạn có thể đến trực tiếp Văn phòng Đào tạo tại cơ sở bạn theo học (Cơ sở 1, 2, 3 Cao Lỗ, Cơ sở 4, 5 CMT8 hoặc Cơ sở 6, 7 Phan Văn Trị), xuất trình Thẻ HSSV hoặc CCCD và đọc Mã hồ sơ để nhận bản cứng.",
     },
     {
       q: "Thời gian xử lý hồ sơ mất bao lâu?",

@@ -239,18 +239,10 @@ export default async function HomePage() {
                   <h3 className="font-bold text-base text-white border-b border-white/20 pb-2">
                     Địa chỉ tiếp nhận trực tiếp:
                   </h3>
-                  <div className="space-y-2.5 text-xs sm:text-sm text-slate-200">
+                  <div className="space-y-3 text-xs sm:text-sm text-slate-200">
                     <div>
-                      <strong className="text-amber-300 block">Cơ sở 1 (Cao Lỗ):</strong>
+                      <strong className="text-amber-300 block">Cơ sở 1, 2, 3 (Cao Lỗ):</strong>
                       <span>47 Cao Lỗ, Phường Chánh Hưng, TP.HCM</span>
-                    </div>
-                    <div>
-                      <strong className="text-amber-300 block">Cơ sở 2 (Bùi Minh Trực):</strong>
-                      <span>89-91 Bùi Minh Trực, Phường Bình Đông, TP.HCM</span>
-                    </div>
-                    <div>
-                      <strong className="text-amber-300 block">Cơ sở 3 (Tạ Quang Bửu):</strong>
-                      <span>1022 Tạ Quang Bửu, Phường Bình Đông, TP.HCM</span>
                     </div>
                     <div>
                       <strong className="text-amber-300 block">Cơ sở 4, 5 (CMT8):</strong>
