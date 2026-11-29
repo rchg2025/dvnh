@@ -24,7 +24,7 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await req.json();
-    const { fullName, role, active, password } = body;
+    const { fullName, email, role, active, password } = body;
 
     const user = await prisma.adminUser.findUnique({
       where: { id },
@@ -54,6 +54,9 @@ export async function PATCH(
     if (fullName && fullName.trim()) {
       updateData.fullName = fullName.trim();
     }
+    if (email !== undefined) {
+      updateData.email = email?.trim()?.toLowerCase() || null;
+    }
     if (role && (role === "ADMIN" || role === "MANAGER")) {
       updateData.role = role;
     }
@@ -74,6 +77,7 @@ export async function PATCH(
         id: true,
         username: true,
         fullName: true,
+        email: true,
         role: true,
         active: true,
         updatedAt: true,

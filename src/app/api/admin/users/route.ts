@@ -25,6 +25,7 @@ export async function GET() {
         id: true,
         username: true,
         fullName: true,
+        email: true,
         role: true,
         active: true,
         createdAt: true,
@@ -57,10 +58,11 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { username, password, fullName, role, active } = body;
+    const { username, password, fullName, email, role, active } = body;
 
     const cleanUsername = username?.trim().toLowerCase();
     const cleanFullName = fullName?.trim();
+    const cleanEmail = email?.trim()?.toLowerCase() || null;
     const cleanPassword = password?.trim();
     const cleanRole = role === "ADMIN" ? "ADMIN" : "MANAGER";
 
@@ -109,6 +111,7 @@ export async function POST(req: NextRequest) {
         username: cleanUsername,
         passwordHash: cleanPassword,
         fullName: cleanFullName,
+        email: cleanEmail,
         role: cleanRole,
         active: active !== undefined ? Boolean(active) : true,
       },
@@ -116,6 +119,7 @@ export async function POST(req: NextRequest) {
         id: true,
         username: true,
         fullName: true,
+        email: true,
         role: true,
         active: true,
         createdAt: true,

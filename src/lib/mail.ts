@@ -300,3 +300,102 @@ export async function sendStudentCardStatusEmail({
     console.error(`[Email Error] Không thể gửi email tới ${email}:`, err);
   }
 }
+
+/**
+ * Lấy thông tin trường học từ system setting
+ */
+async function getSchoolInfo() {
+  let info = {
+    schoolName: "TRƯỜNG CAO ĐẲNG BÁCH KHOA NAM SÀI GÒN",
+    departmentName: "PHÒNG HỌC SINH SINH VIÊN",
+  };
+  try {
+    const s = await prisma.systemSetting.findUnique({
+      where: { key: "SCHOOL_INFO" },
+    });
+    if (s?.value) {
+      info = { ...info, ...JSON.parse(s.value) };
+    }
+  } catch {}
+  return info;
+}
+
+/**
+ * Gửi email chứa mã OTP khôi phục mật khẩu tài khoản Quản trị / Cán bộ
+ */
+export async function sendAdminPasswordResetOtpEmail({
+  toEmail,
+  username,
+  fullName,
+  otpCode,
+}: {
+  toEmail: string;
+  username: string;
+  fullName: string;
+  otpCode: string;
+}): Promise<boolean> {
+  try {
+    const schoolInfo = await getSchoolInfo();
+    const subject = `[DVNH] Mã OTP xác nhận khôi phục mật khẩu tài khoản: ${otpCode}`;
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>${subject}</title>
+      </head>
+      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; margin: 0; padding: 24px;">
+        <div style="max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);">
+          <!-- Header -->
+          <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); padding: 28px 24px; text-align: center; color: #ffffff;">
+            <h2 style="margin: 0; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px;">${schoolInfo.schoolName}</h2>
+            <p style="margin: 4px 0 0 0; font-size: 13px; color: #bfdbfe;">Cổng Quản Trị Dịch Vụ Người Học</p>
+          </div>
+
+          <!-- Body -->
+          <div style="padding: 28px 24px; text-align: center;">
+            <h3 style="margin: 0 0 10px 0; font-size: 19px; color: #0f172a; font-weight: 800;">
+              Khôi Phục Mật Khẩu Quản Trị
+            </h3>
+            <p style="margin: 0 0 20px 0; font-size: 13px; color: #475569; line-height: 1.6;">
+              Xin chào <strong>${fullName}</strong> (Tài khoản: <strong style="color: #2563eb; font-family: monospace;">${username}</strong>),<br/>
+              Bạn vừa gửi yêu cầu đặt lại mật khẩu đăng nhập vào Cổng Quản trị. Dưới đây là mã xác thực OTP của bạn:
+            </p>
+
+            <!-- OTP Box -->
+            <div style="background-color: #f8fafc; border: 2px dashed #3b82f6; border-radius: 16px; padding: 18px 24px; margin: 20px auto; display: inline-block;">
+              <span style="font-family: monospace, Consolas, sans-serif; font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #1d4ed8;">
+                ${otpCode}
+              </span>
+            </div>
+
+            <p style="margin: 12px 0 0 0; font-size: 12px; color: #dc2626; font-weight: bold;">
+              ⏳ Mã OTP có hiệu lực trong vòng 10 phút. Tuyệt đối không chia sẻ mã này cho bất kỳ ai.
+            </p>
+
+            <p style="margin: 20px 0 0 0; font-size: 12px; color: #64748b; line-height: 1.5; border-top: 1px solid #f1f5f9; padding-top: 16px;">
+              Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này hoặc liên hệ ngay với Quản trị viên hệ thống để bảo mật tài khoản.
+            </p>
+          </div>
+
+          <!-- Footer -->
+          <div style="background-color: #f8fafc; color: #64748b; padding: 16px; text-align: center; font-size: 11px; border-top: 1px solid #e2e8f0;">
+            © ${new Date().getFullYear()} ${schoolInfo.schoolName}. Email tự động từ Cổng Dịch Vụ Người Học.
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const info = await sendEmail({
+      to: toEmail,
+      subject,
+      html,
+    });
+    return !!info?.messageId;
+  } catch (err) {
+    console.error("[Email Error] Không thể gửi OTP khôi phục mật khẩu:", err);
+    return false;
+  }
+}
