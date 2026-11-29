@@ -58,8 +58,7 @@ export default function AdminLoginPage() {
       if (!res.ok || !data.success) {
         setError(data.error || "Tên đăng nhập hoặc mật khẩu không chính xác");
       } else {
-        router.push("/admin");
-        router.refresh();
+        window.location.href = "/admin";
       }
     } catch {
       setError("Lỗi kết nối tới máy chủ. Vui lòng thử lại!");

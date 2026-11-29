@@ -37,17 +37,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(0);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(pathname !== "/admin/login");
+  const isLoginPage = pathname === "/admin/login";
+  const [isCheckingAuth, setIsCheckingAuth] = useState(!isLoginPage);
   const [currentUser, setCurrentUser] = useState<AdminUserSession | null>(null);
-
-  // Bỏ qua layout admin cho trang login
-  if (pathname === "/admin/login") {
-    return <>{children}</>;
-  }
 
   // Tải số lượng hồ sơ đang chờ duyệt, thông tin user & kiểm tra xác thực
   useEffect(() => {
-    if (pathname === "/admin/login") {
+    if (isLoginPage) {
       setIsCheckingAuth(false);
       return;
     }
@@ -59,7 +55,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ]);
 
         if (resStats.status === 401 || resMe.status === 401) {
-          router.push("/admin/login");
+          window.location.href = "/admin/login";
           return;
         }
 
@@ -78,13 +74,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
     }
     checkAuthAndStats();
-  }, [pathname, router]);
+  }, [pathname, isLoginPage]);
 
   const handleLogout = async () => {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
-    router.refresh();
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+    } catch {}
+    window.location.href = "/admin/login";
   };
+
+  // Trang đăng nhập: trả về children trực tiếp không kèm thanh điều hướng admin
+  if (isLoginPage) {
+    return <>{children}</>;
+  }
 
   if (isCheckingAuth) {
     return (
