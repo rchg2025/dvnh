@@ -1,0 +1,117 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Faculty {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  name        String
+  description String?
+  email       String?
+  phone       String?
+  office      String?
+  classes     Class[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Class {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  name         String
+  campus       String?
+  academicYear String?
+  facultyId    String
+  faculty      Faculty   @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  students     Student[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Student {
+  id                  String               @id @default(cuid())
+  studentCode         String               @unique
+  lastName            String
+  firstName           String
+  fullName            String
+  gender              String
+  dateOfBirth         String
+  citizenId           String?
+  email               String?
+  phone               String?
+  address             String?
+  status              String               @default("Đang học")
+  note                String?
+  classId             String
+  class               Class                @relation(fields: [classId], references: [id], onDelete: Cascade)
+  certificateRequests CertificateRequest[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+}
+
+model CertificateType {
+  id             String               @id @default(cuid())
+  code           String               @unique
+  name           String
+  description    String?
+  processingDays Int                  @default(2)
+  fee            Float                @default(0)
+  requiredDocs   String?              // Danh sách giấy tờ cần nộp kèm (JSON array)
+  templateNote   String?
+  isActive       Boolean              @default(true)
+  order          Int                  @default(0)
+  requests       CertificateRequest[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+}
+
+model CertificateRequest {
+  id                       String          @id @default(cuid())
+  requestCode              String          @unique // Mã tra cứu: HS-202611-XXXX
+  studentId                String
+  student                  Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  certificateTypeId        String
+  certificateType          CertificateType @relation(fields: [certificateTypeId], references: [id], onDelete: Restrict)
+  quantity                 Int             @default(1)
+  purpose                  String
+  contactPhone             String
+  contactEmail             String?
+  note                     String?
+  status                   String          @default("PENDING") // PENDING, PROCESSING, APPROVED, REJECTED, COMPLETED
+  adminFeedback            String?
+  reviewerName             String?
+  reviewedAt               DateTime?
+  attachedFiles            String?         // JSON: [{ name, url, driveFileId, size, type }]
+  issuedCertificateUrl     String?         // Link tải giấy hoàn tất cho sinh viên
+  issuedCertificateName    String?
+  issuedCertificateDriveId String?
+  issuedAt                 DateTime?
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  fullName     String
+  role         String   @default("ADMIN") // ADMIN, OFFICER
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
