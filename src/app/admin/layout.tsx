@@ -304,7 +304,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </button>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                Phòng Đào Tạo & Quản Lý Người Học
+                Hệ Thống Quản Lý Dịch Vụ Người Học
               </h2>
               <div className="text-xs text-slate-500 hidden sm:block">
                 Hệ thống tiếp nhận, duyệt và cấp giấy xác nhận trực tuyến

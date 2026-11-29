@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId");
     const facultyId = searchParams.get("facultyId");
+    const status = searchParams.get("status");
     const search = searchParams.get("search")?.trim();
 
     const where: any = {};
@@ -20,6 +21,9 @@ export async function GET(req: NextRequest) {
       where.classId = classId;
     } else if (facultyId && facultyId !== "ALL") {
       where.class = { facultyId: facultyId };
+    }
+    if (status && status !== "ALL") {
+      where.status = status;
     }
     if (search) {
       where.OR = [

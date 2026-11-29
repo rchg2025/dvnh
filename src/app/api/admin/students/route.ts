@@ -12,6 +12,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId");
     const facultyId = searchParams.get("facultyId");
+    const status = searchParams.get("status");
     const search = searchParams.get("search")?.trim();
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.max(1, parseInt(searchParams.get("limit") || "25", 10));
@@ -21,6 +22,9 @@ export async function GET(req: NextRequest) {
       where.classId = classId;
     } else if (facultyId && facultyId !== "ALL") {
       where.class = { facultyId: facultyId };
+    }
+    if (status && status !== "ALL") {
+      where.status = status;
     }
     if (search) {
       where.OR = [
@@ -183,6 +187,48 @@ export async function DELETE(req: NextRequest) {
     console.error("Lỗi xóa nhiều sinh viên:", error);
     return NextResponse.json(
       { error: error.message || "Lỗi hệ thống khi xóa danh sách sinh viên" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const authed = await isAuthenticated();
+    if (!authed) {
+      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { ids, status } = body;
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return NextResponse.json(
+        { error: "Vui lòng chọn ít nhất một sinh viên để cập nhật" },
+        { status: 400 }
+      );
+    }
+
+    const targetStatus = status || "Ngưng hoạt động";
+
+    const result = await prisma.student.updateMany({
+      where: {
+        id: { in: ids },
+      },
+      data: {
+        status: targetStatus,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Đã cập nhật trạng thái "${targetStatus}" cho ${result.count} sinh viên thành công`,
+      count: result.count,
+    });
+  } catch (error: any) {
+    console.error("Lỗi cập nhật trạng thái hàng loạt:", error);
+    return NextResponse.json(
+      { error: error.message || "Lỗi hệ thống khi cập nhật trạng thái sinh viên" },
       { status: 500 }
     );
   }

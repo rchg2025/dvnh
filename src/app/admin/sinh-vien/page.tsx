@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Users,
   Search,
@@ -23,8 +23,12 @@ import {
   CheckSquare,
   Square,
   RotateCw,
+  UserX,
+  UserCheck,
+  Filter,
 } from "lucide-react";
 import * as XLSX from "xlsx";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 interface Student {
   id: string;
@@ -65,13 +69,15 @@ export default function StudentManagementPage() {
   const [search, setSearch] = useState("");
   const [selectedFacultyId, setSelectedFacultyId] = useState("ALL");
   const [selectedClassId, setSelectedClassId] = useState("ALL");
+  const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
-  // Bulk Selection & Delete
+  // Bulk Selection & Actions
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isDeletingBulk, setIsDeletingBulk] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   // Modal Add / Edit
   const [isOpenModal, setIsOpenModal] = useState(false);
@@ -102,6 +108,75 @@ export default function StudentManagementPage() {
   const [importError, setImportError] = useState("");
   const [importSuccess, setImportSuccess] = useState("");
 
+  // Danh sách Khoa cho SearchableSelect
+  const facultyOptions = useMemo(() => {
+    return faculties.map((f) => ({
+      value: f.id,
+      label: `${f.code} - ${f.name}`,
+      badge: f.code,
+    }));
+  }, [faculties]);
+
+  // Danh sách Lớp theo Khoa đã chọn cho Toolbar SearchableSelect
+  const availableClasses = useMemo(() => {
+    return classes.filter(
+      (c) => selectedFacultyId === "ALL" || c.facultyId === selectedFacultyId
+    );
+  }, [classes, selectedFacultyId]);
+
+  const classOptions = useMemo(() => {
+    return availableClasses.map((c) => ({
+      value: c.id,
+      label: `${c.code} - ${c.name}`,
+      subLabel: c.faculty?.name || "",
+      badge: c.code,
+    }));
+  }, [availableClasses]);
+
+  // Lớp cho Modal Add/Edit
+  const modalAvailableClasses = useMemo(() => {
+    return classes.filter(
+      (c) => !modalFacultyId || c.facultyId === modalFacultyId
+    );
+  }, [classes, modalFacultyId]);
+
+  const modalClassOptions = useMemo(() => {
+    return modalAvailableClasses.map((c) => ({
+      value: c.id,
+      label: `${c.code} - ${c.name}`,
+      subLabel: c.faculty?.name || "",
+      badge: c.code,
+    }));
+  }, [modalAvailableClasses]);
+
+  // Lớp cho Modal Import
+  const importClassOptions = useMemo(() => {
+    return classes.map((c) => ({
+      value: c.id,
+      label: `${c.code} - ${c.name}`,
+      subLabel: c.faculty?.name || "",
+      badge: c.code,
+    }));
+  }, [classes]);
+
+  // Bộ lọc trạng thái
+  const statusFilterOptions = [
+    { value: "Đang học", label: "Đang học", badge: "ACTIVE" },
+    { value: "Ngưng hoạt động", label: "Ngưng hoạt động / Nghỉ học", badge: "INACTIVE" },
+    { value: "Bảo lưu", label: "Bảo lưu", badge: "PAUSED" },
+    { value: "Đã tốt nghiệp", label: "Đã tốt nghiệp", badge: "GRADUATED" },
+  ];
+
+  // Trả về style màu sắc cho từng trạng thái sinh viên
+  const getStatusBadge = (status: string) => {
+    if (status === "Đang học") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    if (status === "Ngưng hoạt động" || status === "Nghỉ học" || status === "Thôi học")
+      return "bg-rose-50 text-rose-700 border-rose-200";
+    if (status === "Bảo lưu") return "bg-amber-50 text-amber-700 border-amber-200";
+    if (status === "Đã tốt nghiệp") return "bg-blue-50 text-blue-700 border-blue-200";
+    return "bg-slate-100 text-slate-700 border-slate-200";
+  };
+
   const fetchStudents = async () => {
     setIsLoading(true);
     try {
@@ -109,6 +184,7 @@ export default function StudentManagementPage() {
       if (search.trim()) params.append("search", search.trim());
       if (selectedFacultyId !== "ALL") params.append("facultyId", selectedFacultyId);
       if (selectedClassId !== "ALL") params.append("classId", selectedClassId);
+      if (selectedStatus !== "ALL") params.append("status", selectedStatus);
       params.append("page", String(page));
       params.append("limit", "25");
 
@@ -130,7 +206,7 @@ export default function StudentManagementPage() {
 
   useEffect(() => {
     fetchStudents();
-  }, [selectedFacultyId, selectedClassId, page]);
+  }, [selectedFacultyId, selectedClassId, selectedStatus, page]);
 
   useEffect(() => {
     async function loadMetadata() {
@@ -210,6 +286,38 @@ export default function StudentManagementPage() {
     }
   };
 
+  // Cập nhật trạng thái hàng loạt (VD: Ngưng hoạt động / Đang học)
+  const handleBulkUpdateStatus = async (targetStatus: string = "Ngưng hoạt động") => {
+    if (selectedIds.length === 0) return;
+    const isDeactivate = targetStatus === "Ngưng hoạt động";
+    const confirmMsg = isDeactivate
+      ? `Bạn có chắc chắn muốn ngưng hoạt động ${selectedIds.length} sinh viên đã chọn?`
+      : `Bạn có chắc chắn muốn kích hoạt lại trạng thái "${targetStatus}" cho ${selectedIds.length} sinh viên đã chọn?`;
+
+    if (!confirm(confirmMsg)) return;
+
+    setIsUpdatingStatus(true);
+    try {
+      const res = await fetch("/api/admin/students", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedIds, status: targetStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert(data.message || `Đã cập nhật trạng thái thành công cho ${selectedIds.length} sinh viên.`);
+        setSelectedIds([]);
+        fetchStudents();
+      } else {
+        alert(data.error || "Cập nhật trạng thái thất bại");
+      }
+    } catch {
+      alert("Lỗi kết nối khi cập nhật trạng thái sinh viên");
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
   // Single Delete
   const handleDeleteStudent = async (id: string, name: string) => {
     if (!confirm(`Bạn có chắc chắn muốn xóa sinh viên "${name}" khỏi hệ thống?`)) return;
@@ -234,6 +342,7 @@ export default function StudentManagementPage() {
     if (search.trim()) params.append("search", search.trim());
     if (selectedFacultyId !== "ALL") params.append("facultyId", selectedFacultyId);
     if (selectedClassId !== "ALL") params.append("classId", selectedClassId);
+    if (selectedStatus !== "ALL") params.append("status", selectedStatus);
 
     window.open(`/api/admin/students/export?${params.toString()}`, "_blank");
   };
@@ -503,8 +612,8 @@ export default function StudentManagementPage() {
 
       {/* Filter & Search */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+        <form onSubmit={handleSearchSubmit} className="flex flex-col lg:flex-row gap-3">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
             <input
               type="text"
@@ -515,54 +624,62 @@ export default function StudentManagementPage() {
             />
           </div>
 
-          {/* Bộ lọc Khoa */}
-          <div className="w-full sm:w-60">
-            <select
+          {/* Bộ lọc Khoa với tìm kiếm thông minh */}
+          <div className="w-full sm:w-56">
+            <SearchableSelect
+              options={facultyOptions}
               value={selectedFacultyId}
-              onChange={(e) => {
-                setSelectedFacultyId(e.target.value);
+              onChange={(val) => {
+                setSelectedFacultyId(val);
                 setSelectedClassId("ALL");
                 setPage(1);
               }}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium"
-            >
-              <option value="ALL">Tất cả các Khoa ({faculties.length})</option>
-              {faculties.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.code} - {f.name}
-                </option>
-              ))}
-            </select>
+              allLabel={`Tất cả các Khoa (${faculties.length})`}
+              allValue="ALL"
+              placeholder="Chọn Khoa..."
+              searchPlaceholder="Tìm kiếm Khoa..."
+            />
           </div>
 
-          {/* Bộ lọc Lớp */}
+          {/* Bộ lọc Lớp với tìm kiếm thông minh */}
           <div className="w-full sm:w-60">
-            <select
+            <SearchableSelect
+              options={classOptions}
               value={selectedClassId}
-              onChange={(e) => {
-                setSelectedClassId(e.target.value);
+              onChange={(val) => {
+                setSelectedClassId(val);
                 setPage(1);
               }}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium"
-            >
-              <option value="ALL">
-                {selectedFacultyId === "ALL"
+              allLabel={
+                selectedFacultyId === "ALL"
                   ? `Tất cả các lớp (${classes.length})`
-                  : `Tất cả lớp thuộc Khoa (${classes.filter((c) => c.facultyId === selectedFacultyId).length})`}
-              </option>
-              {classes
-                .filter((c) => selectedFacultyId === "ALL" || c.facultyId === selectedFacultyId)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} - {c.name}
-                  </option>
-                ))}
-            </select>
+                  : `Lớp thuộc Khoa (${availableClasses.length})`
+              }
+              allValue="ALL"
+              placeholder="Chọn lớp học..."
+              searchPlaceholder="Tìm mã lớp, tên lớp..."
+            />
+          </div>
+
+          {/* Bộ lọc Trạng thái với tìm kiếm thông minh */}
+          <div className="w-full sm:w-48">
+            <SearchableSelect
+              options={statusFilterOptions}
+              value={selectedStatus}
+              onChange={(val) => {
+                setSelectedStatus(val);
+                setPage(1);
+              }}
+              allLabel="Tất cả trạng thái"
+              allValue="ALL"
+              placeholder="Trạng thái..."
+              searchPlaceholder="Tìm trạng thái..."
+            />
           </div>
 
           <button
             type="submit"
-            className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-colors shrink-0"
+            className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-colors shrink-0 shadow-xs"
           >
             Tìm kiếm
           </button>
@@ -579,24 +696,57 @@ export default function StudentManagementPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setSelectedIds([])}
               className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
             >
               Bỏ chọn tất cả
             </button>
+
+            {/* Nút Ngưng hoạt động hàng loạt */}
+            <button
+              onClick={() => handleBulkUpdateStatus("Ngưng hoạt động")}
+              disabled={isUpdatingStatus}
+              className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+              title="Chuyển trạng thái các sinh viên đã chọn thành Ngưng hoạt động"
+            >
+              {isUpdatingStatus ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <UserX className="w-3.5 h-3.5" />
+              )}
+              Ngưng hoạt động ({selectedIds.length})
+            </button>
+
+            {/* Nút Kích hoạt lại Đang học */}
+            <button
+              onClick={() => handleBulkUpdateStatus("Đang học")}
+              disabled={isUpdatingStatus}
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+              title="Kích hoạt lại trạng thái Đang học cho các sinh viên đã chọn"
+            >
+              {isUpdatingStatus ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <UserCheck className="w-3.5 h-3.5" />
+              )}
+              Đang học ({selectedIds.length})
+            </button>
+
+            {/* Nút Xóa sinh viên */}
             <button
               onClick={handleBulkDelete}
               disabled={isDeletingBulk}
-              className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+              className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+              title="Xóa vĩnh viễn các sinh viên đã chọn"
             >
               {isDeletingBulk ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Trash2 className="w-3.5 h-3.5" />
               )}
-              Xóa {selectedIds.length} sinh viên đã chọn
+              Xóa ({selectedIds.length})
             </button>
           </div>
         </div>
@@ -653,7 +803,11 @@ export default function StudentManagementPage() {
                           {s.studentCode}
                         </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadge(
+                          s.status
+                        )}`}
+                      >
                         {s.status}
                       </span>
                     </div>
@@ -761,7 +915,11 @@ export default function StudentManagementPage() {
                           {s.class.faculty.name}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadge(
+                              s.status
+                            )}`}
+                          >
                             {s.status}
                           </span>
                         </td>
@@ -875,17 +1033,13 @@ export default function StudentManagementPage() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Lớp học mặc định (Nếu dòng Excel chưa ghi mã lớp):
                 </label>
-                <select
+                <SearchableSelect
+                  options={importClassOptions}
                   value={importDefaultClassId}
-                  onChange={(e) => setImportDefaultClassId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium"
-                >
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} - {c.name} ({c.faculty?.name || ""})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(cId) => setImportDefaultClassId(cId)}
+                  placeholder="Chọn lớp học mặc định..."
+                  searchPlaceholder="Tìm mã lớp, tên lớp..."
+                />
               </div>
 
               {/* Xem trước dữ liệu */}
@@ -1019,51 +1173,38 @@ export default function StudentManagementPage() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Khoa đào tạo
                   </label>
-                  <select
+                  <SearchableSelect
+                    options={facultyOptions}
                     value={modalFacultyId}
-                    onChange={(e) => {
-                      const fId = e.target.value;
+                    onChange={(fId) => {
                       setModalFacultyId(fId);
                       const filtered = fId ? classes.filter((c) => c.facultyId === fId) : classes;
                       setFormData({ ...formData, classId: filtered[0]?.id || "" });
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
-                  >
-                    <option value="">-- Tất cả khoa / Chọn để lọc lớp --</option>
-                    {faculties.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.code} - {f.name}
-                      </option>
-                    ))}
-                  </select>
+                    allLabel="-- Tất cả khoa --"
+                    allValue=""
+                    placeholder="Chọn khoa để lọc lớp..."
+                    searchPlaceholder="Tìm kiếm Khoa..."
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Lớp học <span className="text-rose-500">*</span>
                   </label>
-                  <select
+                  <SearchableSelect
+                    options={modalClassOptions}
                     value={formData.classId}
-                    onChange={(e) => {
-                      const cId = e.target.value;
+                    onChange={(cId) => {
                       setFormData({ ...formData, classId: cId });
                       const found = classes.find((c) => c.id === cId);
                       if (found && found.facultyId) {
                         setModalFacultyId(found.facultyId);
                       }
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
-                    required
-                  >
-                    <option value="">-- Chọn lớp học --</option>
-                    {classes
-                      .filter((c) => !modalFacultyId || c.facultyId === modalFacultyId)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.code} ({c.name})
-                        </option>
-                      ))}
-                  </select>
+                    placeholder="-- Chọn lớp học --"
+                    searchPlaceholder="Tìm mã lớp, tên lớp..."
+                  />
                 </div>
 
                 <div>
@@ -1073,9 +1214,10 @@ export default function StudentManagementPage() {
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs sm:text-sm font-medium"
                   >
                     <option value="Đang học">Đang học</option>
+                    <option value="Ngưng hoạt động">Ngưng hoạt động / Nghỉ học</option>
                     <option value="Bảo lưu">Bảo lưu</option>
                     <option value="Đã tốt nghiệp">Đã tốt nghiệp</option>
                     <option value="Thôi học">Thôi học</option>
