@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     if (body.action === "test_gemini") {
       const result = await testGeminiConnection({
         apiKey: body.apiKey || "",
-        preferredModel: body.preferredModel || "gemini-2.5-flash",
+        preferredModel: body.preferredModel || "auto",
       });
       return NextResponse.json(result);
     }

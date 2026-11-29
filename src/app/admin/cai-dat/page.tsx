@@ -78,7 +78,7 @@ export default function AdminSettingsPage() {
   // 3. Google Gemini AI state
   const [geminiConfig, setGeminiConfig] = useState({
     apiKey: "",
-    preferredModel: "gemini-2.5-flash",
+    preferredModel: "auto",
     autoFallback: true,
   });
   const [showGeminiKey, setShowGeminiKey] = useState(false);
@@ -1066,11 +1066,15 @@ export default function AdminSettingsPage() {
                   onChange={(e) => setGeminiConfig({ ...geminiConfig, preferredModel: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-xs bg-white text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-hidden"
                 >
-                  <option value="gemini-2.5-flash">gemini-2.5-flash (Thế hệ mới nhất - Tốc độ cao)</option>
-                  <option value="gemini-2.0-flash">gemini-2.0-flash (Ổn định, phản hồi cực nhanh)</option>
-                  <option value="gemini-1.5-flash">gemini-1.5-flash (Phổ biến, tương thích cao)</option>
-                  <option value="gemini-1.5-flash-8b">gemini-1.5-flash-8b (Tiết kiệm quota & nhanh)</option>
-                  <option value="gemini-1.5-pro">gemini-1.5-pro (Độ chính xác cao & suy luận sâu)</option>
+                  <option value="auto">⚡ Tự động nhận diện & luân chuyển model mới nhất (Khuyên dùng)</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Phản hồi siêu tốc 0.8s, tối ưu Free Tier)</option>
+                  <option value="gemini-3.5-flash">gemini-3.5-flash (Thế hệ 3.5 - Tốc độ cao & chính xác)</option>
+                  <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Thế hệ 3.1 - Ổn định bền bỉ)</option>
+                  <option value="gemini-3-flash-preview">gemini-3-flash-preview (Thế hệ 3.0 Flash Preview)</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash (Thế hệ 3.8 mới nhất)</option>
+                  <option value="gemini-4-neon">gemini-4-neon (Thế hệ 4.0 tiên tiến)</option>
+                  <option value="gemini-flash-latest">gemini-flash-latest (Luôn cập nhật bản mới từ Google)</option>
+                  <option value="gemini-2.5-flash">gemini-2.5-flash (Thế hệ 2.5 Flash)</option>
                 </select>
               </div>
 
