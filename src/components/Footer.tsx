@@ -52,19 +52,40 @@ export function Footer() {
           {/* Locations */}
           <div className="space-y-3">
             <h3 className="text-white font-semibold text-sm tracking-wider uppercase">Cơ Sở Đào Tạo</h3>
-            <div className="space-y-3 text-sm text-slate-400">
+            <div className="space-y-2.5 text-xs sm:text-sm text-slate-400">
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-slate-200">Cơ sở 4, 5:</strong>
-                  <p>648/28 Cách Mạng Tháng 8, Phường Nhiêu Lộc, TP. Hồ Chí Minh</p>
+                  <strong className="text-slate-200">Cơ sở 1 (Cao Lỗ):</strong>
+                  <p>47 Cao Lỗ, Phường Chánh Hưng, TP.HCM</p>
                 </div>
               </div>
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-slate-200">Cơ sở 6, 7:</strong>
-                  <p>235 Phan Văn Trị, Phường Bình Lợi Trung, TP. Hồ Chí Minh</p>
+                  <strong className="text-slate-200">Cơ sở 2 (Bùi Minh Trực):</strong>
+                  <p>89-91 Bùi Minh Trực, Phường Bình Đông, TP.HCM</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-slate-200">Cơ sở 3 (Tạ Quang Bửu):</strong>
+                  <p>1022 Tạ Quang Bửu, Phường Bình Đông, TP.HCM</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-slate-200">Cơ sở 4, 5 (CMT8):</strong>
+                  <p>648/28 Cách Mạng Tháng Tám, Phường Nhiêu Lộc, TP.HCM</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-slate-200">Cơ sở 6, 7 (Phan Văn Trị):</strong>
+                  <p>235 Phan Văn Trị, Phường Bình Lợi Trung, TP.HCM</p>
                 </div>
               </div>
             </div>

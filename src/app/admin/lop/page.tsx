@@ -309,6 +309,15 @@ export default function ClassManagementPage() {
                   onChange={(e) => setFormData({ ...formData, campus: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
                 >
+                  <option value="Cơ sở 1 (47 Cao Lỗ, P. Chánh Hưng, TP.HCM)">
+                    Cơ sở 1 (47 Cao Lỗ, P. Chánh Hưng, TP.HCM)
+                  </option>
+                  <option value="Cơ sở 2 (89-91 Bùi Minh Trực, P. Bình Đông, TP.HCM)">
+                    Cơ sở 2 (89-91 Bùi Minh Trực, P. Bình Đông, TP.HCM)
+                  </option>
+                  <option value="Cơ sở 3 (1022 Tạ Quang Bửu, P. Bình Đông, TP.HCM)">
+                    Cơ sở 3 (1022 Tạ Quang Bửu, P. Bình Đông, TP.HCM)
+                  </option>
                   <option value="Cơ sở 4, 5 (648/28 CMT8, P. Nhiêu Lộc, TP.HCM)">
                     Cơ sở 4, 5 (648/28 CMT8, P. Nhiêu Lộc, TP.HCM)
                   </option>
