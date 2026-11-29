@@ -316,7 +316,7 @@ export default function CertificateTypeManagementPage() {
                     value={formData.code}
                     onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                     placeholder="VD: GXN_NVQS, GXN_SV..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold uppercase"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold uppercase text-slate-900 bg-white placeholder:text-slate-400"
                     required
                   />
                 </div>
@@ -336,7 +336,7 @@ export default function CertificateTypeManagementPage() {
                         processingDays: parseInt(e.target.value, 10) || 1,
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white"
                     required
                   />
                 </div>
@@ -350,7 +350,7 @@ export default function CertificateTypeManagementPage() {
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="VD: Giấy xác nhận tạm hoãn Nghĩa vụ Quân sự"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 bg-white placeholder:text-slate-400"
                     required
                   />
                 </div>
@@ -364,7 +364,7 @@ export default function CertificateTypeManagementPage() {
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     placeholder="Mục đích sử dụng, căn cứ pháp lý hoặc hướng dẫn..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                   />
                 </div>
 
@@ -380,7 +380,7 @@ export default function CertificateTypeManagementPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, fee: parseFloat(e.target.value) || 0 })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white"
                   />
                 </div>
 
@@ -393,7 +393,7 @@ export default function CertificateTypeManagementPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, isActive: e.target.value === "true" })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium"
                   >
                     <option value="true">Hiển thị cho sinh viên đăng ký</option>
                     <option value="false">Tạm ẩn (Ngừng cung cấp)</option>
@@ -411,7 +411,7 @@ export default function CertificateTypeManagementPage() {
                       setFormData({ ...formData, requiredDocsText: e.target.value })
                     }
                     placeholder={`Ảnh chụp Căn cước công dân mặt trước & sau\nMẫu giấy xác nhận của địa phương\nLệnh gọi khám sức khỏe NVQS`}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                   />
                 </div>
               </div>

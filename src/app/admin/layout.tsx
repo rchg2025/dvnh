@@ -41,39 +41,60 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isCheckingAuth, setIsCheckingAuth] = useState(!isLoginPage);
   const [currentUser, setCurrentUser] = useState<AdminUserSession | null>(null);
 
+  // Tự động đóng sidebar mobile khi chuyển trang
+  useEffect(() => {
+    setIsSidebarOpen(false);
+  }, [pathname]);
+
   // Tải số lượng hồ sơ đang chờ duyệt, thông tin user & kiểm tra xác thực
   useEffect(() => {
     if (isLoginPage) {
       setIsCheckingAuth(false);
       return;
     }
+
+    let isMounted = true;
     async function checkAuthAndStats() {
+      // Chỉ hiện màn hình loading xác thực ở lần đầu tiên vào trang
+      if (!currentUser) {
+        setIsCheckingAuth(true);
+      }
       try {
         const [resStats, resMe] = await Promise.all([
           fetch("/api/admin/stats"),
-          fetch("/api/admin/me"),
+          !currentUser ? fetch("/api/admin/me") : Promise.resolve(null),
         ]);
 
-        if (resStats.status === 401 || resMe.status === 401) {
+        if (resStats.status === 401 || (resMe && resMe.status === 401)) {
           window.location.href = "/admin/login";
           return;
         }
 
         const dataStats = await resStats.json();
-        const dataMe = await resMe.json();
-
-        if (dataStats.success && dataStats.stats) {
+        if (isMounted && dataStats.success && dataStats.stats) {
           setPendingCount(dataStats.stats.pendingRequests || 0);
         }
-        if (dataMe.authenticated && dataMe.user) {
-          setCurrentUser(dataMe.user);
+
+        if (resMe) {
+          const dataMe = await resMe.json();
+          if (isMounted && dataMe.authenticated && dataMe.user) {
+            setCurrentUser(dataMe.user);
+          }
         }
-        setIsCheckingAuth(false);
       } catch {
-        setIsCheckingAuth(false);
+        // Bỏ qua lỗi kết nối mạng tạm thời
+      } finally {
+        if (isMounted) {
+          setIsCheckingAuth(false);
+        }
       }
     }
+
     checkAuthAndStats();
+
+    return () => {
+      isMounted = false;
+    };
   }, [pathname, isLoginPage]);
 
   const handleLogout = async () => {
@@ -272,6 +293,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 href="/"
                 target="_blank"
+                onClick={() => setIsSidebarOpen(false)}
                 className="flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl"
               >
                 <span className="flex items-center gap-2">
@@ -281,7 +303,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </Link>
 
               <button
-                onClick={handleLogout}
+                onClick={() => {
+                  setIsSidebarOpen(false);
+                  handleLogout();
+                }}
                 className="flex items-center gap-2 w-full px-3.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-950/30 rounded-xl"
               >
                 <LogOut className="w-4 h-4" /> Đăng xuất tài khoản
@@ -294,35 +319,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* ================= MAIN CONTENT AREA ================= */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="h-16 sm:h-20 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-          <div className="flex items-center gap-3">
+        <header className="h-16 sm:h-20 bg-white border-b border-slate-200 px-3 sm:px-8 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              className="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0"
+              aria-label="Mở menu"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-lg font-bold text-slate-900 truncate">
                 Hệ Thống Quản Lý Dịch Vụ Người Học
               </h2>
-              <div className="text-xs text-slate-500 hidden sm:block">
+              <div className="text-[11px] sm:text-xs text-slate-500 hidden sm:block truncate">
                 Hệ thống tiếp nhận, duyệt và cấp giấy xác nhận trực tuyến
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/"
               target="_blank"
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors border border-slate-200"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors border border-slate-200 shrink-0"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Cổng Sinh viên
             </Link>
 
-            <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+            <div className="flex items-center gap-2 sm:gap-2.5 pl-2 border-l border-slate-200">
               <div className="text-right hidden sm:block">
                 <div className="text-xs font-bold text-slate-900 leading-tight">
                   {currentUser?.fullName || "Quản trị viên"}
@@ -333,11 +359,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
 
               <div
-                className={`w-9 h-9 rounded-xl font-bold text-xs flex items-center justify-center border shadow-xs ${
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl font-bold text-xs flex items-center justify-center border shadow-xs shrink-0 ${
                   currentUser?.role === "ADMIN"
                     ? "bg-purple-100 text-purple-700 border-purple-200"
                     : "bg-blue-100 text-blue-700 border-blue-200"
                 }`}
+                title={currentUser?.fullName || "Quản trị viên"}
               >
                 {currentUser?.username?.slice(0, 2).toUpperCase() || "AD"}
               </div>

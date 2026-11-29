@@ -717,7 +717,7 @@ export default function AdminSettingsPage() {
                 value={driveConfig.clientEmail}
                 onChange={(e) => setDriveConfig({ ...driveConfig, clientEmail: e.target.value })}
                 placeholder="cdsupload@chuyendoiso-1698983984903.iam.gserviceaccount.com"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
               />
             </div>
 
@@ -736,7 +736,7 @@ export default function AdminSettingsPage() {
                 value={driveConfig.privateKey}
                 onChange={(e) => handlePrivateKeyChange(e.target.value)}
                 placeholder={`{\n  "type": "service_account",\n  "project_id": "...",\n  "private_key": "-----BEGIN PRIVATE KEY-----\\n..."\n}`}
-                className="w-full px-4 py-3 rounded-xl border border-slate-300 font-mono text-[11px] leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 font-mono text-[11px] leading-relaxed focus:ring-2 focus:ring-blue-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
               />
             </div>
 
@@ -750,7 +750,7 @@ export default function AdminSettingsPage() {
                 value={driveConfig.folderId}
                 onChange={(e) => setDriveConfig({ ...driveConfig, folderId: e.target.value })}
                 placeholder="15dVTde3M6fMcdekiG5hRRLCjRs7F5BXP"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
               />
             </div>
 
@@ -833,7 +833,7 @@ export default function AdminSettingsPage() {
                   value={smtpConfig.senderName}
                   onChange={(e) => setSmtpConfig({ ...smtpConfig, senderName: e.target.value })}
                   placeholder="Hệ thống Quản lý Dịch vụ Người học"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -847,7 +847,7 @@ export default function AdminSettingsPage() {
                     value={smtpConfig.host}
                     onChange={(e) => setSmtpConfig({ ...smtpConfig, host: e.target.value })}
                     placeholder="smtp.gmail.com"
-                    className="col-span-2 px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    className="col-span-2 px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
                   />
                   <input
                     type="number"
@@ -856,7 +856,7 @@ export default function AdminSettingsPage() {
                       setSmtpConfig({ ...smtpConfig, port: Number(e.target.value) || 465 })
                     }
                     placeholder="465"
-                    className="col-span-1 px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    className="col-span-1 px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
                   />
                 </div>
               </div>
@@ -870,7 +870,7 @@ export default function AdminSettingsPage() {
                   value={smtpConfig.user}
                   onChange={(e) => setSmtpConfig({ ...smtpConfig, user: e.target.value })}
                   placeholder="hssv.nsgpc@gmail.com"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -894,7 +894,7 @@ export default function AdminSettingsPage() {
                     value={smtpConfig.pass}
                     onChange={(e) => setSmtpConfig({ ...smtpConfig, pass: e.target.value })}
                     placeholder="xxxx xxxx xxxx xxxx"
-                    className="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                    className="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
                   />
                   <button
                     type="button"
@@ -1043,7 +1043,7 @@ export default function AdminSettingsPage() {
                   value={geminiConfig.apiKey}
                   onChange={(e) => setGeminiConfig({ ...geminiConfig, apiKey: e.target.value })}
                   placeholder="AIzaSy..."
-                  className="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-purple-500 focus:outline-hidden"
+                  className="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-purple-500 focus:outline-hidden text-slate-900 bg-white placeholder:text-slate-400"
                 />
                 <button
                   type="button"
@@ -1064,7 +1064,7 @@ export default function AdminSettingsPage() {
                 <select
                   value={geminiConfig.preferredModel}
                   onChange={(e) => setGeminiConfig({ ...geminiConfig, preferredModel: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-hidden"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-xs bg-white text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-hidden"
                 >
                   <option value="gemini-2.5-flash">gemini-2.5-flash (Thế hệ mới nhất - Tốc độ cao)</option>
                   <option value="gemini-2.0-flash">gemini-2.0-flash (Ổn định, phản hồi cực nhanh)</option>
@@ -1181,7 +1181,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={schoolInfo.schoolName}
                   onChange={(e) => setSchoolInfo({ ...schoolInfo, schoolName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -1195,7 +1195,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setSchoolInfo({ ...schoolInfo, departmentName: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -1209,7 +1209,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setSchoolInfo({ ...schoolInfo, addressCampus1: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -1223,7 +1223,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setSchoolInfo({ ...schoolInfo, addressCampus2: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -1237,7 +1237,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setSchoolInfo({ ...schoolInfo, addressCampus3: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -1249,7 +1249,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={schoolInfo.hotline}
                   onChange={(e) => setSchoolInfo({ ...schoolInfo, hotline: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -1261,7 +1261,7 @@ export default function AdminSettingsPage() {
                   type="email"
                   value={schoolInfo.email}
                   onChange={(e) => setSchoolInfo({ ...schoolInfo, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
 
@@ -1275,7 +1275,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setSchoolInfo({ ...schoolInfo, workingHours: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                 />
               </div>
             </div>
@@ -1454,7 +1454,7 @@ export default function AdminSettingsPage() {
                   <select
                     value={backupConfig.schedule}
                     onChange={(e) => setBackupConfig({ ...backupConfig, schedule: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-900"
                   >
                     <option value="daily">Hàng ngày (Vào lúc 02:00 sáng)</option>
                     <option value="weekly">Hàng tuần (Chủ nhật lúc 03:00 sáng)</option>
