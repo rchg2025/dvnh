@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentAdmin } from "@/lib/auth";
 import { checkGoogleDriveConnection, parseGoogleDriveConfig } from "@/lib/storage";
 import { testSmtpConnection } from "@/lib/mail";
+import { testGeminiConnection } from "@/lib/gemini";
 
 export async function GET() {
   try {
@@ -18,12 +19,14 @@ export async function GET() {
     const settings = await prisma.systemSetting.findMany();
     const driveStatus = await checkGoogleDriveConnection();
     const smtpStatus = await testSmtpConnection();
+    const geminiStatus = await testGeminiConnection();
 
     return NextResponse.json({
       success: true,
       settings,
       googleDriveStatus: driveStatus,
       smtpStatus: smtpStatus,
+      geminiStatus: geminiStatus,
     });
   } catch (error: any) {
     console.error("Lỗi lấy cài đặt hệ thống:", error);
@@ -71,6 +74,15 @@ export async function POST(req: NextRequest) {
         user: body.user || "",
         pass: body.pass || "",
         senderName: body.senderName || "",
+      });
+      return NextResponse.json(result);
+    }
+
+    // 3. Kiểm tra kết nối Gemini AI API
+    if (body.action === "test_gemini") {
+      const result = await testGeminiConnection({
+        apiKey: body.apiKey || "",
+        preferredModel: body.preferredModel || "gemini-2.5-flash",
       });
       return NextResponse.json(result);
     }

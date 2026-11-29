@@ -25,7 +25,13 @@ import {
   MapPin,
   AlertTriangle,
   Clock,
+  Palette,
 } from "lucide-react";
+import {
+  replaceWithBlueBackground,
+  BLUE_PRESETS,
+  loadMediaPipeSelfieSegmentation,
+} from "@/lib/background-remover";
 
 interface StudentInfo {
   id: string;
@@ -96,6 +102,18 @@ export default function StudentCardPhotoCapturePage() {
   // Ảnh đã chụp/cắt
   const [fullImage, setFullImage] = useState<string>("");
   const [croppedImage, setCroppedImage] = useState<string>("");
+  const [originalCroppedImage, setOriginalCroppedImage] = useState<string>("");
+  const [selectedBgPreset, setSelectedBgPreset] = useState<string>("standard-blue");
+  const [isProcessingBackground, setIsProcessingBackground] = useState<boolean>(false);
+
+  // References for Face Detection & Posture stability
+  const faceDetectorRef = useRef<any>(null);
+  const lastFaceDataRef = useRef<number[] | null>(null);
+
+  // Tải trước mô hình tách nền MediaPipe ngay khi người dùng vào trang
+  useEffect(() => {
+    loadMediaPipeSelfieSegmentation().catch(() => {});
+  }, []);
 
   // Upload file state
   const [uploadPreview, setUploadPreview] = useState<string>("");
@@ -278,17 +296,22 @@ export default function StudentCardPhotoCapturePage() {
     };
   }, [step, mode, startCamera, stopCamera]);
 
-  // Phân tích chất lượng khung hình liên tục (kiểm tra độ sáng & ổn định để tự động chụp)
+  // Phân tích chất lượng khung hình liên tục (kiểm tra khuôn mặt, độ sáng & ổn định để tự động chụp)
   useEffect(() => {
     if (!cameraActive || !autoCaptureEnabled || step !== 2 || countdown !== null || !isVideoPlaying) return;
 
     let intervalId: any = null;
     let stableFrames = 0;
+    lastFaceDataRef.current = null;
 
-    intervalId = setInterval(() => {
+    const checkFrameQuality = async () => {
       const video = videoRef.current;
       if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
 
+      const vW = video.videoWidth;
+      const vH = video.videoHeight;
+
+      // Chuẩn bị canvas phân tích nhỏ gọn (160x120) để đảm bảo mượt mà không nóng máy
       const canvas = document.createElement("canvas");
       canvas.width = 160;
       canvas.height = 120;
@@ -299,33 +322,236 @@ export default function StudentCardPhotoCapturePage() {
       const imgData = ctx.getImageData(0, 0, 160, 120);
       const data = imgData.data;
 
-      // Tính độ sáng trung bình (luminance)
-      let totalBrightness = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        totalBrightness += (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
-      }
-      const avgBrightness = totalBrightness / (data.length / 4);
+      let faceCenterX = 0.5;
+      let faceCenterY = 0.42;
+      let faceWidthRatio = 0.4;
+      let faceHeightRatio = 0.45;
+      let isFaceDetected = false;
 
-      if (avgBrightness < 50) {
-        setQualityGood(false);
-        setQualityText("Ánh sáng quá tối, vui lòng bật thêm đèn hoặc đứng nơi sáng hơn");
-        stableFrames = 0;
-      } else if (avgBrightness > 225) {
-        setQualityGood(false);
-        setQualityText("Ánh sáng bị chói quá mức, vui lòng tránh ngược sáng");
-        stableFrames = 0;
-      } else {
-        stableFrames += 1;
-        setQualityGood(true);
-        setQualityText("Khung hình chuẩn! Giữ yên để chụp...");
+      // 1. Nhận diện khuôn mặt bằng FaceDetector API nếu trình duyệt hỗ trợ
+      if (typeof window !== "undefined" && (window as any).FaceDetector) {
+        try {
+          if (!faceDetectorRef.current) {
+            faceDetectorRef.current = new (window as any).FaceDetector({
+              fastMode: true,
+              maxDetectedFaces: 2,
+            });
+          }
+          const detectedFaces = await faceDetectorRef.current.detect(video);
+          if (!detectedFaces || detectedFaces.length === 0) {
+            setQualityGood(false);
+            setQualityText("Chưa phát hiện khuôn mặt. Vui lòng nhìn thẳng vào camera");
+            stableFrames = 0;
+            lastFaceDataRef.current = null;
+            return;
+          }
+          if (detectedFaces.length > 1) {
+            setQualityGood(false);
+            setQualityText("Phát hiện nhiều người. Vui lòng chỉ một người trong khung");
+            stableFrames = 0;
+            lastFaceDataRef.current = null;
+            return;
+          }
 
-        if (stableFrames >= 4) {
-          // Kích hoạt đếm ngược tự động chụp
-          clearInterval(intervalId);
-          startCountdown();
+          const box = detectedFaces[0].boundingBox;
+          faceCenterX = (box.x + box.width / 2) / vW;
+          faceCenterY = (box.y + box.height / 2) / vH;
+          faceWidthRatio = box.width / vW;
+          faceHeightRatio = box.height / vH;
+          isFaceDetected = true;
+
+          // Kiểm tra vị trí khuôn mặt so với khung oval trung tâm
+          if (faceCenterX < 0.32 || faceCenterX > 0.68) {
+            setQualityGood(false);
+            setQualityText("Vui lòng căn chỉnh khuôn mặt vào giữa khung bầu dục");
+            stableFrames = 0;
+            return;
+          }
+          if (faceCenterY < 0.18 || faceCenterY > 0.62) {
+            setQualityGood(false);
+            setQualityText("Vui lòng nâng hoặc hạ tầm mắt thẳng về phía camera");
+            stableFrames = 0;
+            return;
+          }
+          if (faceHeightRatio < 0.22) {
+            setQualityGood(false);
+            setQualityText("Vui lòng lại gần camera hơn để chụp rõ chân dung");
+            stableFrames = 0;
+            return;
+          }
+          if (faceHeightRatio > 0.72) {
+            setQualityGood(false);
+            setQualityText("Vui lòng lùi ra xa camera một chút");
+            stableFrames = 0;
+            return;
+          }
+        } catch (e) {
+          console.warn("FaceDetector call failed, falling back to pixel analysis:", e);
         }
       }
-    }, 600);
+
+      // 2. Fallback phân tích Pixel màu da và độ tương phản nếu không có FaceDetector
+      if (!isFaceDetected) {
+        let skinPixels = 0;
+        let totalOvalPixels = 0;
+        let ovalLuminanceSum = 0;
+        let ovalLuminanceSqSum = 0;
+
+        // Vùng oval trung tâm trên canvas 160x120
+        const minX = 48; // 30%
+        const maxX = 112; // 70%
+        const minY = 20; // 17%
+        const maxY = 80; // 67%
+
+        for (let y = minY; y < maxY; y++) {
+          for (let x = minX; x < maxX; x++) {
+            // Kiểm tra điểm có nằm trong hình elip không
+            const normX = (x - 80) / 32;
+            const normY = (y - 50) / 30;
+            if (normX * normX + normY * normY <= 1) {
+              totalOvalPixels++;
+              const idx = (y * 160 + x) * 4;
+              const r = data[idx];
+              const g = data[idx + 1];
+              const b = data[idx + 2];
+              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              ovalLuminanceSum += lum;
+              ovalLuminanceSqSum += lum * lum;
+
+              // Bộ lọc màu da chân dung chuẩn (Skin tone rule)
+              if (
+                r > 75 &&
+                g > 35 &&
+                b > 20 &&
+                r > g &&
+                r > b &&
+                Math.max(r, g, b) - Math.min(r, g, b) > 15 &&
+                Math.abs(r - g) > 10
+              ) {
+                skinPixels++;
+              }
+            }
+          }
+        }
+
+        const skinRatio = totalOvalPixels > 0 ? skinPixels / totalOvalPixels : 0;
+        const meanLum = totalOvalPixels > 0 ? ovalLuminanceSum / totalOvalPixels : 0;
+        const variance =
+          totalOvalPixels > 0
+            ? ovalLuminanceSqSum / totalOvalPixels - meanLum * meanLum
+            : 0;
+        const stdDev = Math.sqrt(Math.max(0, variance));
+
+        // Phải có khuôn mặt trong khung oval (độ phủ da > 14% và có chi tiết mắt/mũi/miệng stddev > 15)
+        if (skinRatio < 0.14 || stdDev < 15) {
+          setQualityGood(false);
+          setQualityText("Vui lòng căn chỉnh khuôn mặt vào giữa khung bầu dục");
+          stableFrames = 0;
+          lastFaceDataRef.current = null;
+          return;
+        }
+      }
+
+      // 3. Đo độ sáng vùng khuôn mặt (Face Luminance)
+      const faceXStart = Math.max(0, Math.floor((faceCenterX - faceWidthRatio / 2) * 160));
+      const faceXEnd = Math.min(160, Math.ceil((faceCenterX + faceWidthRatio / 2) * 160));
+      const faceYStart = Math.max(0, Math.floor((faceCenterY - faceHeightRatio / 2) * 120));
+      const faceYEnd = Math.min(120, Math.ceil((faceCenterY + faceHeightRatio / 2) * 120));
+
+      let faceLumSum = 0;
+      let facePixelCount = 0;
+      const currentFaceSample: number[] = [];
+
+      for (let y = faceYStart; y < faceYEnd; y += 2) {
+        for (let x = faceXStart; x < faceXEnd; x += 2) {
+          const idx = (y * 160 + x) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          faceLumSum += lum;
+          facePixelCount++;
+          currentFaceSample.push(lum);
+        }
+      }
+
+      const avgFaceLum = facePixelCount > 0 ? faceLumSum / facePixelCount : 120;
+
+      // Kiểm tra độ sáng thiếu/quá tối
+      if (avgFaceLum < 75) {
+        setQualityGood(false);
+        setQualityText("Ánh sáng trên khuôn mặt quá tối, vui lòng bật thêm đèn");
+        stableFrames = 0;
+        lastFaceDataRef.current = null;
+        return;
+      }
+
+      // Kiểm tra chói lóa
+      if (avgFaceLum > 218) {
+        setQualityGood(false);
+        setQualityText("Ánh sáng bị chói hoặc lóa, vui lòng tránh chiếu đèn trực diện");
+        stableFrames = 0;
+        lastFaceDataRef.current = null;
+        return;
+      }
+
+      // 4. Kiểm tra ngược sáng (Backlight / Silhouette):
+      // Đo độ sáng 2 góc trên hậu cảnh
+      let cornerLumSum = 0;
+      let cornerPixelCount = 0;
+      for (let y = 0; y < 25; y += 2) {
+        for (let x = 0; x < 25; x += 2) {
+          const idx = (y * 160 + x) * 4;
+          cornerLumSum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          cornerPixelCount++;
+        }
+        for (let x = 135; x < 160; x += 2) {
+          const idx = (y * 160 + x) * 4;
+          cornerLumSum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          cornerPixelCount++;
+        }
+      }
+      const avgCornerLum = cornerPixelCount > 0 ? cornerLumSum / cornerPixelCount : avgFaceLum;
+
+      if (avgCornerLum - avgFaceLum > 68) {
+        setQualityGood(false);
+        setQualityText("Bị ngược sáng do hậu cảnh quá sáng, vui lòng đổi hướng đứng");
+        stableFrames = 0;
+        lastFaceDataRef.current = null;
+        return;
+      }
+
+      // 5. Kiểm tra ổn định tư thế (Posture Stability Check)
+      if (lastFaceDataRef.current && lastFaceDataRef.current.length === currentFaceSample.length) {
+        let diffSum = 0;
+        for (let i = 0; i < currentFaceSample.length; i++) {
+          diffSum += Math.abs(currentFaceSample[i] - lastFaceDataRef.current[i]);
+        }
+        const avgDiff = diffSum / currentFaceSample.length;
+
+        if (avgDiff > 14) {
+          // Người chụp vẫn đang cử động hoặc đổi hướng
+          stableFrames = 0;
+          setQualityGood(false);
+          setQualityText("Giữ yên tư thế và nhìn thẳng camera...");
+        } else {
+          // Tư thế đã giữ yên và ánh sáng đạt chuẩn
+          stableFrames += 1;
+          setQualityGood(true);
+          setQualityText(`Khung hình chuẩn! Giữ yên để chụp (${stableFrames}/4)...`);
+
+          if (stableFrames >= 4) {
+            clearInterval(intervalId);
+            startCountdown();
+          }
+        }
+      } else {
+        stableFrames = 1;
+        setQualityGood(true);
+        setQualityText("Khuôn mặt & ánh sáng tốt! Giữ yên để chụp...");
+      }
+
+      lastFaceDataRef.current = currentFaceSample;
+    };
+
+    intervalId = setInterval(checkFrameQuality, 500);
 
     return () => {
       if (intervalId) clearInterval(intervalId);
@@ -407,11 +633,56 @@ export default function StudentCardPhotoCapturePage() {
       );
 
       const croppedBase64 = cropCanvas.toDataURL("image/jpeg", 0.95);
+      setOriginalCroppedImage(croppedBase64);
       setCroppedImage(croppedBase64);
+      setSelectedBgPreset("standard-blue");
+
+      stopCamera();
+      setStep(3);
+
+      // Tự động tách phông nền và thay bằng nền xanh chuẩn thẻ sinh viên
+      applyBackgroundPreset(croppedBase64, "standard-blue");
+    } else {
+      stopCamera();
+      setStep(3);
+    }
+  };
+
+  // Áp dụng bộ lọc phông nền xanh thẻ sinh viên cho ảnh 3x4
+  const applyBackgroundPreset = async (
+    sourceImage: string,
+    presetId: string = "standard-blue"
+  ) => {
+    if (!sourceImage) return;
+    setSelectedBgPreset(presetId);
+
+    if (presetId === "original") {
+      setCroppedImage(originalCroppedImage || sourceImage);
+      return;
     }
 
-    stopCamera();
-    setStep(3);
+    const preset = BLUE_PRESETS.find((p) => p.id === presetId) || BLUE_PRESETS[0];
+    setIsProcessingBackground(true);
+
+    try {
+      const res = await replaceWithBlueBackground(originalCroppedImage || sourceImage, {
+        bgGradientTop: preset.top,
+        bgGradientBottom: preset.bottom,
+        bgColor: preset.color,
+        bgType: preset.type,
+      });
+
+      if (res.hasSegmentation && res.blueImageUrl) {
+        setCroppedImage(res.blueImageUrl);
+      } else {
+        setCroppedImage(originalCroppedImage || sourceImage);
+      }
+    } catch (err) {
+      console.warn("Lỗi tách nền xanh:", err);
+      setCroppedImage(originalCroppedImage || sourceImage);
+    } finally {
+      setIsProcessingBackground(false);
+    }
   };
 
   // Xử lý upload ảnh từ file và tự động cắt khổ 3x4
@@ -464,10 +735,17 @@ export default function StudentCardPhotoCapturePage() {
             800
           );
           const croppedBase64 = cropCanvas.toDataURL("image/jpeg", 0.95);
+          setOriginalCroppedImage(croppedBase64);
           setCroppedImage(croppedBase64);
-        }
+          setSelectedBgPreset("standard-blue");
 
-        setStep(3);
+          setStep(3);
+
+          // Tự động tách phông nền và thay bằng nền xanh chuẩn thẻ sinh viên
+          applyBackgroundPreset(croppedBase64, "standard-blue");
+        } else {
+          setStep(3);
+        }
       };
       img.src = event.target?.result as string;
     };
@@ -1119,16 +1397,20 @@ export default function StudentCardPhotoCapturePage() {
                       </button>
 
                       {/* Quality Status Pill */}
-                      <div className="absolute bottom-3 inset-x-3 text-center">
+                      <div className="absolute bottom-3 inset-x-3 text-center pointer-events-none">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-md ${
+                          className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md shadow-lg ${
                             qualityGood
-                              ? "bg-emerald-500/80 text-white"
-                              : "bg-amber-500/80 text-slate-950"
+                              ? "bg-emerald-600/90 text-white border border-emerald-400/50"
+                              : "bg-amber-500/90 text-slate-950 border border-amber-300/50"
                           }`}
                         >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          {qualityText}
+                          {qualityGood ? (
+                            <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
+                          ) : (
+                            <AlertCircle className="w-4 h-4 text-slate-950 shrink-0" />
+                          )}
+                          <span>{qualityText}</span>
                         </span>
                       </div>
                     </div>
@@ -1210,28 +1492,94 @@ export default function StudentCardPhotoCapturePage() {
             {/* 2 Photos Side-by-Side */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
               {/* Ảnh 3x4 chuẩn in */}
-              <div className="bg-slate-50 p-5 rounded-2xl border border-blue-200 text-center space-y-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">
-                  <Check className="w-3.5 h-3.5 text-blue-600" />
-                  Ảnh 3x4 Chuẩn In Thẻ (Đã cắt)
-                </span>
-                <div className="mx-auto w-48 aspect-3/4 rounded-xl overflow-hidden shadow-md border-2 border-white bg-slate-200">
+              <div className="bg-slate-50 p-5 rounded-2xl border border-blue-200 text-center space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">
+                    <Check className="w-3.5 h-3.5 text-blue-600" />
+                    Ảnh 3x4 Chuẩn In Thẻ
+                  </span>
+                  <a
+                    href={croppedImage}
+                    download={`${student.studentCode}_3x4.jpg`}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 hover:underline"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Tải về máy
+                  </a>
+                </div>
+
+                <div className="relative mx-auto w-48 aspect-3/4 rounded-xl overflow-hidden shadow-md border-2 border-white bg-slate-200">
                   <img
                     src={croppedImage}
-                    alt="Ảnh 3x4"
+                    alt="Ảnh 3x4 chuẩn in"
                     className="w-full h-full object-cover"
                   />
+
+                  {/* Overlay khi đang xử lý tách nền */}
+                  {isProcessingBackground && (
+                    <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-xs flex flex-col items-center justify-center p-3 text-center text-white">
+                      <Loader2 className="w-7 h-7 text-blue-400 animate-spin mb-2" />
+                      <span className="text-xs font-bold">Đang tách nền xanh...</span>
+                      <span className="text-[10px] text-slate-300 mt-0.5">Giữ nguyên chi tiết chân dung</span>
+                    </div>
+                  )}
                 </div>
-                <div className="text-[11px] text-slate-500">
-                  Tỷ lệ: <strong>3:4 (Chuẩn thẻ học viên)</strong>
+
+                {/* Bộ chọn màu phông nền thẻ */}
+                <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                  <span className="text-[11px] font-bold text-slate-700 flex items-center justify-center gap-1.5">
+                    <Palette className="w-3.5 h-3.5 text-blue-600" />
+                    Tùy chọn phông nền thẻ 3x4:
+                  </span>
+
+                  <div className="grid grid-cols-2 gap-1.5 max-w-xs mx-auto">
+                    {BLUE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        disabled={isProcessingBackground}
+                        onClick={() => applyBackgroundPreset(originalCroppedImage || croppedImage, preset.id)}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 border transition-all ${
+                          selectedBgPreset === preset.id
+                            ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                        } disabled:opacity-50`}
+                      >
+                        {preset.color ? (
+                          <span
+                            className="w-3 h-3 rounded-full shrink-0 border border-white/50"
+                            style={{ backgroundColor: preset.color }}
+                          />
+                        ) : (
+                          <Camera className="w-3 h-3 text-slate-500 shrink-0" />
+                        )}
+                        <span className="truncate">{preset.name}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <p className="text-[10px] text-slate-500 italic leading-tight pt-1">
+                    ✓ Hệ thống tự động thay phông xanh chuẩn thẻ sinh viên, giữ nguyên 100% người chụp (mặt, tóc, trang phục).
+                  </p>
                 </div>
               </div>
 
               {/* Ảnh gốc đầy đủ */}
-              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 text-center space-y-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold">
-                  Ảnh Chụp Gốc Đầy Đủ
-                </span>
+              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 text-center space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold">
+                    Ảnh Chụp Gốc Đầy Đủ
+                  </span>
+                  <a
+                    href={fullImage}
+                    download={`${student.studentCode}_goc.jpg`}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 hover:text-slate-900 hover:underline"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Tải về máy
+                  </a>
+                </div>
+
                 <div className="mx-auto w-full max-w-xs aspect-4/3 rounded-xl overflow-hidden shadow-sm border border-slate-300 bg-slate-200">
                   <img
                     src={fullImage}
@@ -1239,8 +1587,9 @@ export default function StudentCardPhotoCapturePage() {
                     className="w-full h-full object-contain bg-slate-900"
                   />
                 </div>
-                <div className="text-[11px] text-slate-500">
-                  Độ phân giải cao lưu trữ hồ sơ
+
+                <div className="pt-2 border-t border-slate-200/80 text-[11px] text-slate-500">
+                  Ảnh độ phân giải cao được lưu trữ an toàn trong hồ sơ phục vụ đối chiếu khi cần thiết.
                 </div>
               </div>
             </div>
