@@ -51,10 +51,12 @@ interface Student {
 export default function StudentManagementPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
+  const [faculties, setFaculties] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Filters
   const [search, setSearch] = useState("");
+  const [selectedFacultyId, setSelectedFacultyId] = useState("ALL");
   const [selectedClassId, setSelectedClassId] = useState("ALL");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -63,6 +65,7 @@ export default function StudentManagementPage() {
   // Modal Add / Edit
   const [isOpenModal, setIsOpenModal] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [modalFacultyId, setModalFacultyId] = useState("");
   const [formData, setFormData] = useState({
     studentCode: "",
     fullName: "",
@@ -84,6 +87,7 @@ export default function StudentManagementPage() {
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.append("search", search.trim());
+      if (selectedFacultyId !== "ALL") params.append("facultyId", selectedFacultyId);
       if (selectedClassId !== "ALL") params.append("classId", selectedClassId);
       params.append("page", String(page));
       params.append("limit", "25");
@@ -104,19 +108,24 @@ export default function StudentManagementPage() {
 
   useEffect(() => {
     fetchStudents();
-  }, [selectedClassId, page]);
+  }, [selectedFacultyId, selectedClassId, page]);
 
   useEffect(() => {
-    async function loadClasses() {
+    async function loadMetadata() {
       try {
-        const res = await fetch("/api/admin/classes");
-        const data = await res.json();
-        if (data.success) setClasses(data.classes || []);
+        const [resClasses, resFaculties] = await Promise.all([
+          fetch("/api/admin/classes"),
+          fetch("/api/admin/faculties"),
+        ]);
+        const dataClasses = await resClasses.json();
+        const dataFaculties = await resFaculties.json();
+        if (dataClasses.success) setClasses(dataClasses.classes || []);
+        if (dataFaculties.success) setFaculties(dataFaculties.faculties || []);
       } catch (err) {
-        console.error("Lỗi tải lớp:", err);
+        console.error("Lỗi tải danh mục lớp/khoa:", err);
       }
     }
-    loadClasses();
+    loadMetadata();
   }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -127,12 +136,17 @@ export default function StudentManagementPage() {
 
   const openAddModal = () => {
     setEditingStudent(null);
+    const initialFacultyId = selectedFacultyId !== "ALL" ? selectedFacultyId : "";
+    setModalFacultyId(initialFacultyId);
+    const availableClasses = initialFacultyId
+      ? classes.filter((c) => c.facultyId === initialFacultyId)
+      : classes;
     setFormData({
       studentCode: "",
       fullName: "",
       gender: "Nam",
       dateOfBirth: "",
-      classId: classes[0]?.id || "",
+      classId: availableClasses[0]?.id || "",
       status: "Đang học",
       phone: "",
       email: "",
@@ -146,6 +160,7 @@ export default function StudentManagementPage() {
 
   const openEditModal = (student: Student) => {
     setEditingStudent(student);
+    setModalFacultyId(student.class?.faculty?.id || "");
     setFormData({
       studentCode: student.studentCode,
       fullName: student.fullName,
@@ -251,21 +266,48 @@ export default function StudentManagementPage() {
             />
           </div>
 
-          <div className="w-full sm:w-64">
+          {/* Bộ lọc Khoa */}
+          <div className="w-full sm:w-60">
+            <select
+              value={selectedFacultyId}
+              onChange={(e) => {
+                setSelectedFacultyId(e.target.value);
+                setSelectedClassId("ALL");
+                setPage(1);
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium"
+            >
+              <option value="ALL">Tất cả các Khoa ({faculties.length})</option>
+              {faculties.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.code} - {f.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Bộ lọc Lớp */}
+          <div className="w-full sm:w-60">
             <select
               value={selectedClassId}
               onChange={(e) => {
                 setSelectedClassId(e.target.value);
                 setPage(1);
               }}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium"
             >
-              <option value="ALL">Tất cả các lớp ({classes.length})</option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} - {c.name}
-                </option>
-              ))}
+              <option value="ALL">
+                {selectedFacultyId === "ALL"
+                  ? `Tất cả các lớp (${classes.length})`
+                  : `Tất cả lớp thuộc Khoa (${classes.filter((c) => c.facultyId === selectedFacultyId).length})`}
+              </option>
+              {classes
+                .filter((c) => selectedFacultyId === "ALL" || c.facultyId === selectedFacultyId)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} - {c.name}
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -471,20 +513,68 @@ export default function StudentManagementPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Khoa đào tạo
+                  </label>
+                  <select
+                    value={modalFacultyId}
+                    onChange={(e) => {
+                      const fId = e.target.value;
+                      setModalFacultyId(fId);
+                      const filtered = fId ? classes.filter((c) => c.facultyId === fId) : classes;
+                      setFormData({ ...formData, classId: filtered[0]?.id || "" });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+                  >
+                    <option value="">-- Tất cả khoa / Chọn để lọc lớp --</option>
+                    {faculties.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.code} - {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Lớp học <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={formData.classId}
-                    onChange={(e) => setFormData({ ...formData, classId: e.target.value })}
+                    onChange={(e) => {
+                      const cId = e.target.value;
+                      setFormData({ ...formData, classId: cId });
+                      const found = classes.find((c) => c.id === cId);
+                      if (found && found.facultyId) {
+                        setModalFacultyId(found.facultyId);
+                      }
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
                     required
                   >
-                    <option value="">-- Chọn lớp --</option>
-                    {classes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.code} ({c.name})
-                      </option>
-                    ))}
+                    <option value="">-- Chọn lớp học --</option>
+                    {classes
+                      .filter((c) => !modalFacultyId || c.facultyId === modalFacultyId)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.code} ({c.name})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Trạng thái
+                  </label>
+                  <select
+                    value={formData.status}
+                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+                  >
+                    <option value="Đang học">Đang học</option>
+                    <option value="Bảo lưu">Bảo lưu</option>
+                    <option value="Đã tốt nghiệp">Đã tốt nghiệp</option>
+                    <option value="Thôi học">Thôi học</option>
                   </select>
                 </div>
 
@@ -540,22 +630,6 @@ export default function StudentManagementPage() {
                     className="w-full px-3 py-2 rounded-xl border border-slate-300"
                     placeholder="090..."
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Trạng thái
-                  </label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
-                  >
-                    <option value="Đang học">Đang học</option>
-                    <option value="Bảo lưu">Bảo lưu</option>
-                    <option value="Tốt nghiệp">Tốt nghiệp</option>
-                    <option value="Thôi học">Thôi học</option>
-                  </select>
                 </div>
               </div>
 

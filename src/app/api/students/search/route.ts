@@ -110,6 +110,19 @@ export async function GET(req: NextRequest) {
         academicYear: student.class?.academicYear || "",
         facultyName: student.class?.faculty?.name || "",
         facultyCode: student.class?.faculty?.code || "",
+        class: student.class
+          ? {
+              id: student.class.id,
+              name: student.class.name,
+              code: student.class.code,
+              campus: student.class.campus,
+              faculty: {
+                id: student.class.faculty?.id,
+                name: student.class.faculty?.name || "",
+                code: student.class.faculty?.code || "",
+              },
+            }
+          : undefined,
       },
       cardPhoto: cardPhotoFormatted,
     });

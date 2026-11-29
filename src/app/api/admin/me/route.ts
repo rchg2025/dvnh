@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAuthenticated } from "@/lib/auth";
+import { getCurrentAdmin } from "@/lib/auth";
 
 export async function POST() {
   const res = NextResponse.json({ success: true, message: "Đã đăng xuất" });
@@ -8,6 +8,9 @@ export async function POST() {
 }
 
 export async function GET() {
-  const authed = await isAuthenticated();
-  return NextResponse.json({ authenticated: authed });
+  const user = await getCurrentAdmin();
+  if (!user) {
+    return NextResponse.json({ authenticated: false }, { status: 401 });
+  }
+  return NextResponse.json({ authenticated: true, user });
 }

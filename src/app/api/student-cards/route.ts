@@ -212,16 +212,26 @@ export async function POST(req: NextRequest) {
     const finalPhone = phone || student?.phone || "";
     const finalEmail = email || student?.email || "";
 
-    // Nếu sinh viên nhập số điện thoại hoặc email mới, cập nhật vào bảng Student
+    // Nếu sinh viên nhập số điện thoại hoặc email, tự động cập nhật vào bảng Student nếu chưa có hoặc có thay đổi
     if (student && (phone || email)) {
       try {
-        await prisma.student.update({
-          where: { id: student.id },
-          data: {
-            phone: finalPhone || student.phone,
-            email: finalEmail || student.email,
-          },
-        });
+        const studentUpdateData: { phone?: string; email?: string } = {};
+        const cleanPhone = phone?.trim();
+        const cleanEmail = email?.trim();
+
+        if (cleanPhone && cleanPhone !== student.phone) {
+          studentUpdateData.phone = cleanPhone;
+        }
+        if (cleanEmail && cleanEmail !== student.email) {
+          studentUpdateData.email = cleanEmail;
+        }
+
+        if (Object.keys(studentUpdateData).length > 0) {
+          await prisma.student.update({
+            where: { id: student.id },
+            data: studentUpdateData,
+          });
+        }
       } catch (err) {
         console.warn("Không thể cập nhật thông tin liên hệ sinh viên:", err);
       }

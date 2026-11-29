@@ -11,6 +11,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const classId = searchParams.get("classId");
+    const facultyId = searchParams.get("facultyId");
     const search = searchParams.get("search")?.trim();
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.max(1, parseInt(searchParams.get("limit") || "25", 10));
@@ -18,6 +19,8 @@ export async function GET(req: NextRequest) {
     const where: any = {};
     if (classId && classId !== "ALL") {
       where.classId = classId;
+    } else if (facultyId && facultyId !== "ALL") {
+      where.class = { facultyId: facultyId };
     }
     if (search) {
       where.OR = [

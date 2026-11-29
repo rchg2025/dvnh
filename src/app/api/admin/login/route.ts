@@ -25,6 +25,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Tên đăng nhập hoặc mật khẩu không chính xác" }, { status: 401 });
     }
 
+    if (admin && !admin.active) {
+      return NextResponse.json(
+        { error: "Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ Quản trị viên để được hỗ trợ." },
+        { status: 403 }
+      );
+    }
+
     const token = signToken(username);
 
     const res = NextResponse.json({

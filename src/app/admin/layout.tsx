@@ -16,12 +16,21 @@ import {
   Menu,
   X,
   ShieldCheck,
+  Shield,
+  ShieldAlert,
   Bell,
   ChevronRight,
   Database,
   Loader2,
   IdCard,
+  UserCog,
 } from "lucide-react";
+
+interface AdminUserSession {
+  username: string;
+  fullName: string;
+  role: "ADMIN" | "MANAGER";
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -29,13 +38,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [isCheckingAuth, setIsCheckingAuth] = useState(pathname !== "/admin/login");
+  const [currentUser, setCurrentUser] = useState<AdminUserSession | null>(null);
 
   // Bỏ qua layout admin cho trang login
   if (pathname === "/admin/login") {
     return <>{children}</>;
   }
 
-  // Tải số lượng hồ sơ đang chờ duyệt & kiểm tra xác thực
+  // Tải số lượng hồ sơ đang chờ duyệt, thông tin user & kiểm tra xác thực
   useEffect(() => {
     if (pathname === "/admin/login") {
       setIsCheckingAuth(false);
@@ -43,18 +53,26 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
     async function checkAuthAndStats() {
       try {
-        const res = await fetch("/api/admin/stats");
-        if (res.status === 401) {
+        const [resStats, resMe] = await Promise.all([
+          fetch("/api/admin/stats"),
+          fetch("/api/admin/me"),
+        ]);
+
+        if (resStats.status === 401 || resMe.status === 401) {
           router.push("/admin/login");
           return;
         }
-        const data = await res.json();
-        if (data.success && data.stats) {
-          setPendingCount(data.stats.pendingRequests || 0);
-          setIsCheckingAuth(false);
-        } else {
-          router.push("/admin/login");
+
+        const dataStats = await resStats.json();
+        const dataMe = await resMe.json();
+
+        if (dataStats.success && dataStats.stats) {
+          setPendingCount(dataStats.stats.pendingRequests || 0);
         }
+        if (dataMe.authenticated && dataMe.user) {
+          setCurrentUser(dataMe.user);
+        }
+        setIsCheckingAuth(false);
       } catch {
         setIsCheckingAuth(false);
       }
@@ -80,6 +98,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
+  // Phân quyền danh mục menu:
+  // ADMIN: Toàn quyền (bao gồm Cài đặt & Drive, Quản lý thành viên)
+  // MANAGER: Không hiển thị Cài đặt & Drive, Không hiển thị Quản lý thành viên
   const menuItems = [
     { href: "/admin", label: "Tổng quan", icon: LayoutDashboard },
     {
@@ -93,26 +114,51 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/lop", label: "Quản lý Lớp học", icon: GraduationCap },
     { href: "/admin/khoa", label: "Quản lý Khoa", icon: Building2 },
     { href: "/admin/loai-giay", label: "Quản lý Loại giấy", icon: FileCheck2 },
-    { href: "/admin/cai-dat", label: "Cài đặt & Google Drive", icon: Settings },
+    ...(currentUser?.role === "ADMIN"
+      ? [
+          { href: "/admin/thanh-vien", label: "Quản lý Thành viên", icon: UserCog },
+          { href: "/admin/cai-dat", label: "Cài đặt & Google Drive", icon: Settings },
+        ]
+      : []),
   ];
+
+  // Kiểm tra nếu MANAGER truy cập trái phép vào trang Cài đặt hoặc Quản lý thành viên
+  const isManagerRestricted =
+    currentUser?.role === "MANAGER" &&
+    (pathname.startsWith("/admin/cai-dat") || pathname.startsWith("/admin/thanh-vien"));
 
   return (
     <div className="min-h-screen bg-slate-100 flex">
       {/* ================= SIDEBAR (DESKTOP) ================= */}
-      <aside className="hidden lg:flex lg:flex-col w-64 bg-slate-900 text-slate-300 border-r border-slate-800 shrink-0 select-none">
+      {/* Cố định h-screen sticky top-0, 2 menu chân trang luôn ghim đáy màn hình */}
+      <aside className="hidden lg:flex lg:flex-col w-64 h-screen sticky top-0 bg-slate-900 text-slate-300 border-r border-slate-800 shrink-0 select-none z-30">
         {/* Brand */}
-        <div className="h-20 flex items-center gap-3 px-6 border-b border-slate-800">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/30">
-            <ShieldCheck className="w-6 h-6" />
+        <div className="h-20 shrink-0 flex items-center gap-3 px-6 border-b border-slate-800">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md ${
+              currentUser?.role === "ADMIN"
+                ? "bg-purple-600 shadow-purple-500/30"
+                : "bg-blue-600 shadow-blue-500/30"
+            }`}
+          >
+            {currentUser?.role === "ADMIN" ? (
+              <ShieldCheck className="w-6 h-6" />
+            ) : (
+              <Shield className="w-6 h-6" />
+            )}
           </div>
           <div>
-            <div className="text-white font-extrabold text-sm tracking-wide">QUẢN TRỊ VIÊN</div>
-            <div className="text-[11px] text-blue-400 font-medium">Dịch Vụ Người Học</div>
+            <div className="text-white font-extrabold text-sm tracking-wide flex items-center gap-1.5">
+              <span>{currentUser?.role === "ADMIN" ? "QUẢN TRỊ VIÊN" : "CÁN BỘ QUẢN LÝ"}</span>
+            </div>
+            <div className="text-[11px] text-blue-400 font-medium truncate max-w-[150px]">
+              {currentUser?.fullName || "Dịch Vụ Người Học"}
+            </div>
           </div>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 py-6 px-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const active =
@@ -144,24 +190,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           })}
         </nav>
 
-        {/* Footer info & Logout */}
-        <div className="p-4 border-t border-slate-800 space-y-2">
+        {/* Footer info & Logout - CỐ ĐỊNH LUÔN HIỂN THỊ ĐÁY DESKTOP */}
+        <div className="shrink-0 mt-auto p-4 border-t border-slate-800 bg-slate-900 space-y-2">
           <Link
             href="/"
             target="_blank"
-            className="flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+            className="flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors border border-slate-800/80"
           >
             <span className="flex items-center gap-2">
-              <ExternalLink className="w-3.5 h-3.5" /> Xem Cổng Sinh viên
+              <ExternalLink className="w-4 h-4 text-blue-400" /> Xem Cổng Sinh viên
             </span>
             <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
           </Link>
 
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-3.5 py-2 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg transition-colors"
+            className="flex items-center gap-2 w-full px-3.5 py-2.5 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-xl transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" /> Đăng xuất tài khoản
+            <LogOut className="w-4 h-4" /> Đăng xuất tài khoản
           </button>
         </div>
       </aside>
@@ -173,11 +219,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="fixed inset-0 bg-slate-900/80 backdrop-blur-xs"
             onClick={() => setIsSidebarOpen(false)}
           />
-          <aside className="relative flex-1 flex flex-col max-w-xs w-full bg-slate-900 text-slate-300 z-10">
-            <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800">
+          <aside className="relative flex-1 flex flex-col max-w-xs w-full bg-slate-900 text-slate-300 z-10 h-full">
+            <div className="h-16 shrink-0 flex items-center justify-between px-6 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-6 h-6 text-blue-500" />
-                <span className="font-bold text-white text-sm">Hệ Thống Quản Trị</span>
+                <span className="font-bold text-white text-sm">
+                  {currentUser?.role === "ADMIN" ? "Quản Trị Viên" : "Cán Bộ Quản Lý"}
+                </span>
               </div>
               <button
                 onClick={() => setIsSidebarOpen(false)}
@@ -218,12 +266,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               })}
             </nav>
 
-            <div className="p-4 border-t border-slate-800">
+            <div className="shrink-0 mt-auto p-4 border-t border-slate-800 space-y-2">
+              <Link
+                href="/"
+                target="_blank"
+                className="flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl"
+              >
+                <span className="flex items-center gap-2">
+                  <ExternalLink className="w-3.5 h-3.5" /> Xem Cổng Sinh viên
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+              </Link>
+
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-2 w-full px-3.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-950/30 rounded-lg"
+                className="flex items-center gap-2 w-full px-3.5 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-950/30 rounded-xl"
               >
-                <LogOut className="w-4 h-4" /> Đăng xuất
+                <LogOut className="w-4 h-4" /> Đăng xuất tài khoản
               </button>
             </div>
           </aside>
@@ -233,7 +292,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* ================= MAIN CONTENT AREA ================= */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="h-16 sm:h-20 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+        <header className="h-16 sm:h-20 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsSidebarOpen(true)}
@@ -261,15 +320,53 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               Cổng Sinh viên
             </Link>
 
-            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-200">
-              AD
+            <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+              <div className="text-right hidden sm:block">
+                <div className="text-xs font-bold text-slate-900 leading-tight">
+                  {currentUser?.fullName || "Quản trị viên"}
+                </div>
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  {currentUser?.role === "ADMIN" ? "Quản trị tối cao (ADMIN)" : "Cán bộ quản lý (MANAGER)"}
+                </div>
+              </div>
+
+              <div
+                className={`w-9 h-9 rounded-xl font-bold text-xs flex items-center justify-center border shadow-xs ${
+                  currentUser?.role === "ADMIN"
+                    ? "bg-purple-100 text-purple-700 border-purple-200"
+                    : "bg-blue-100 text-blue-700 border-blue-200"
+                }`}
+              >
+                {currentUser?.username?.slice(0, 2).toUpperCase() || "AD"}
+              </div>
             </div>
           </div>
         </header>
 
-        {/* Child Pages */}
-        <main className="flex-1 p-4 sm:p-8 overflow-y-auto">{children}</main>
+        {/* Child Pages or Restricted Banner */}
+        <main className="flex-1 p-4 sm:p-8 overflow-y-auto">
+          {isManagerRestricted ? (
+            <div className="max-w-xl mx-auto my-12 p-8 bg-white rounded-3xl border-2 border-rose-200 shadow-sm text-center space-y-4">
+              <div className="w-16 h-16 rounded-3xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                <ShieldAlert className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-900">Không có quyền truy cập khu vực này</h2>
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                Tài khoản của bạn thuộc vai trò <strong>Cán bộ Quản lý (MANAGER)</strong>. Khu vực Cài đặt hệ thống & Google Drive hoặc Quản lý thành viên chỉ dành riêng cho <strong>Quản trị viên (ADMIN)</strong>.
+              </p>
+              <button
+                onClick={() => router.push("/admin")}
+                className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all"
+              >
+                Quay lại Trang tổng quan
+              </button>
+            </div>
+          ) : (
+            children
+          )}
+        </main>
       </div>
     </div>
   );
 }
+

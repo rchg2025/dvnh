@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { isAuthenticated } from "@/lib/auth";
+import { getCurrentAdmin } from "@/lib/auth";
 import { checkGoogleDriveConnection, parseGoogleDriveConfig } from "@/lib/storage";
 import { testSmtpConnection } from "@/lib/mail";
 
 export async function GET() {
   try {
-    const authed = await isAuthenticated();
-    if (!authed) return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    const admin = await getCurrentAdmin();
+    if (!admin) return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    if (admin.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Chỉ Quản trị viên (ADMIN) mới có quyền truy cập Cài đặt & Google Drive" },
+        { status: 403 }
+      );
+    }
 
     const settings = await prisma.systemSetting.findMany();
     const driveStatus = await checkGoogleDriveConnection();
@@ -27,8 +33,14 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const authed = await isAuthenticated();
-    if (!authed) return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    const admin = await getCurrentAdmin();
+    if (!admin) return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    if (admin.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Chỉ Quản trị viên (ADMIN) mới có quyền chỉnh sửa Cài đặt & Google Drive" },
+        { status: 403 }
+      );
+    }
 
     const body = await req.json();
 

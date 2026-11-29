@@ -35,11 +35,18 @@ interface StudentInfo {
   dateOfBirth: string;
   phone?: string;
   email?: string;
-  class: {
-    name: string;
+  className?: string;
+  facultyName?: string;
+  campus?: string;
+  class?: {
+    id?: string;
+    name?: string;
+    code?: string;
     campus?: string;
-    faculty: {
-      name: string;
+    faculty?: {
+      id?: string;
+      name?: string;
+      code?: string;
     };
   };
 }
@@ -481,9 +488,9 @@ export default function StudentCardPhotoCapturePage() {
         body: JSON.stringify({
           studentCode: student.studentCode,
           studentName: student.fullName,
-          className: student.class?.name || "",
-          facultyName: student.class?.faculty?.name || "",
-          campusName: student.class?.campus || "",
+          className: student.className || student.class?.name || "",
+          facultyName: student.facultyName || student.class?.faculty?.name || "",
+          campusName: student.campus || student.class?.campus || "",
           phone: contactPhone,
           email: contactEmail,
           originalImage: fullImage,
@@ -655,10 +662,10 @@ export default function StudentCardPhotoCapturePage() {
                           Mã số sinh viên: <strong className="text-blue-700 font-mono text-sm">{student.studentCode}</strong>
                         </div>
                         <div>
-                          Lớp: <strong className="text-slate-800">{student.class?.name}</strong>
+                          Lớp: <strong className="text-slate-800">{student.className || student.class?.name || "—"}</strong>
                         </div>
                         <div>
-                          Khoa: <strong className="text-slate-800">{student.class?.faculty?.name}</strong>
+                          Khoa: <strong className="text-slate-800">{student.facultyName || student.class?.faculty?.name || "—"}</strong>
                         </div>
                         {existingCardPhoto.printedAt && (
                           <div className="text-slate-500">
@@ -745,10 +752,10 @@ export default function StudentCardPhotoCapturePage() {
                           Mã số sinh viên: <strong className="text-blue-700 font-mono text-sm">{student.studentCode}</strong>
                         </div>
                         <div>
-                          Lớp: <strong className="text-slate-800">{student.class?.name}</strong>
+                          Lớp: <strong className="text-slate-800">{student.className || student.class?.name || "—"}</strong>
                         </div>
                         <div>
-                          Khoa: <strong className="text-slate-800">{student.class?.faculty?.name}</strong>
+                          Khoa: <strong className="text-slate-800">{student.facultyName || student.class?.faculty?.name || "—"}</strong>
                         </div>
                         <div className="text-slate-500">
                           Thời gian nộp: {new Date(existingCardPhoto.createdAt).toLocaleString("vi-VN")}
@@ -847,10 +854,10 @@ export default function StudentCardPhotoCapturePage() {
                           Mã số sinh viên: <strong className="text-blue-700 font-mono text-sm">{student.studentCode}</strong>
                         </div>
                         <div>
-                          Lớp: <strong className="text-slate-800">{student.class?.name}</strong>
+                          Lớp: <strong className="text-slate-800">{student.className || student.class?.name || "—"}</strong>
                         </div>
                         <div>
-                          Khoa: <strong className="text-slate-800">{student.class?.faculty?.name}</strong>
+                          Khoa: <strong className="text-slate-800">{student.facultyName || student.class?.faculty?.name || "—"}</strong>
                         </div>
                         <div className="text-slate-500">
                           Thời gian kiểm duyệt: {new Date(existingCardPhoto.createdAt).toLocaleString("vi-VN")}
@@ -933,7 +940,7 @@ export default function StudentCardPhotoCapturePage() {
                 <div>
                   <div className="text-sm font-bold text-slate-900">{student.fullName}</div>
                   <div className="text-xs text-slate-500">
-                    MSSV: <strong className="text-blue-700 font-mono">{student.studentCode}</strong> • Lớp: {student.class?.name}
+                    MSSV: <strong className="text-blue-700 font-mono">{student.studentCode}</strong> • Lớp: {student.className || student.class?.name || "—"} • Khoa: {student.facultyName || student.class?.faculty?.name || "—"}
                   </div>
                 </div>
               </div>
@@ -1254,11 +1261,11 @@ export default function StudentCardPhotoCapturePage() {
                 </div>
                 <div>
                   <span className="text-slate-500">Lớp:</span>{" "}
-                  <strong className="text-slate-900">{student.class?.name}</strong>
+                  <strong className="text-slate-900">{student.className || student.class?.name || "—"}</strong>
                 </div>
                 <div>
                   <span className="text-slate-500">Khoa:</span>{" "}
-                  <strong className="text-slate-900">{student.class?.faculty?.name}</strong>
+                  <strong className="text-slate-900">{student.facultyName || student.class?.faculty?.name || "—"}</strong>
                 </div>
               </div>
 
@@ -1358,7 +1365,7 @@ export default function StudentCardPhotoCapturePage() {
               <div className="space-y-1 text-xs">
                 <div className="font-bold text-slate-900 text-sm">{student?.fullName}</div>
                 <div>MSSV: <strong className="text-blue-700 font-mono">{student?.studentCode}</strong></div>
-                <div className="text-slate-600">Lớp: {student?.class?.name}</div>
+                <div className="text-slate-600">Lớp: {student?.className || student?.class?.name || "—"}</div>
                 <div className="text-emerald-700 font-semibold pt-1">Trạng thái: Chờ in thẻ</div>
               </div>
             </div>
