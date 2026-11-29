@@ -7,6 +7,12 @@ export async function GET() {
     const faculties = await prisma.faculty.findMany({
       orderBy: { code: "asc" },
       include: {
+        classes: {
+          include: {
+            _count: { select: { students: true } },
+          },
+          orderBy: { code: "asc" },
+        },
         _count: {
           select: { classes: true },
         },

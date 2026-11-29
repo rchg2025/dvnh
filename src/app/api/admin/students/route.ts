@@ -150,3 +150,40 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message || "Lỗi hệ thống khi thêm sinh viên" }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const authed = await isAuthenticated();
+    if (!authed) {
+      return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { ids } = body;
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return NextResponse.json(
+        { error: "Vui lòng chọn ít nhất một sinh viên để xóa" },
+        { status: 400 }
+      );
+    }
+
+    const result = await prisma.student.deleteMany({
+      where: {
+        id: { in: ids },
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Đã xóa thành công ${result.count} sinh viên khỏi hệ thống`,
+      count: result.count,
+    });
+  } catch (error: any) {
+    console.error("Lỗi xóa nhiều sinh viên:", error);
+    return NextResponse.json(
+      { error: error.message || "Lỗi hệ thống khi xóa danh sách sinh viên" },
+      { status: 500 }
+    );
+  }
+}
