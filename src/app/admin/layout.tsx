@@ -24,6 +24,8 @@ import {
   Loader2,
   IdCard,
   UserCog,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
 interface AdminUserSession {
@@ -36,10 +38,43 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const isLoginPage = pathname === "/admin/login";
   const [isCheckingAuth, setIsCheckingAuth] = useState(!isLoginPage);
   const [currentUser, setCurrentUser] = useState<AdminUserSession | null>(null);
+
+  // Đọc trạng thái thu nhỏ / mở rộng sidebar từ localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("admin_sidebar_collapsed");
+      if (saved !== null) {
+        setIsCollapsed(saved === "true");
+      }
+    } catch {}
+  }, []);
+
+  const toggleSidebar = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("admin_sidebar_collapsed", String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  // Phím tắt Ctrl + B hoặc Cmd + B để bật/tắt thu nhỏ menu
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // Tự động đóng sidebar mobile khi chuyển trang
   useEffect(() => {
@@ -153,35 +188,58 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-slate-100 flex">
       {/* ================= SIDEBAR (DESKTOP) ================= */}
-      {/* Cố định h-screen sticky top-0, 2 menu chân trang luôn ghim đáy màn hình */}
-      <aside className="hidden lg:flex lg:flex-col w-64 h-screen sticky top-0 bg-slate-900 text-slate-300 border-r border-slate-800 shrink-0 select-none z-30">
+      {/* Cố định h-screen sticky top-0, hỗ trợ thu gọn/mở rộng linh hoạt */}
+      <aside
+        className={`hidden lg:flex lg:flex-col ${
+          isCollapsed ? "w-20" : "w-64"
+        } h-screen sticky top-0 bg-slate-900 text-slate-300 border-r border-slate-800 shrink-0 select-none z-30 transition-all duration-300 ease-in-out`}
+      >
         {/* Brand */}
-        <div className="h-20 shrink-0 flex items-center gap-3 px-6 border-b border-slate-800">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md ${
-              currentUser?.role === "ADMIN"
-                ? "bg-purple-600 shadow-purple-500/30"
-                : "bg-blue-600 shadow-blue-500/30"
-            }`}
-          >
-            {currentUser?.role === "ADMIN" ? (
-              <ShieldCheck className="w-6 h-6" />
-            ) : (
-              <Shield className="w-6 h-6" />
+        <div
+          className={`h-20 shrink-0 flex items-center ${
+            isCollapsed ? "justify-center px-2" : "justify-between px-5"
+          } border-b border-slate-800 transition-all duration-300`}
+        >
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md shrink-0 transition-transform ${
+                currentUser?.role === "ADMIN"
+                  ? "bg-purple-600 shadow-purple-500/30"
+                  : "bg-blue-600 shadow-blue-500/30"
+              }`}
+              title={currentUser?.role === "ADMIN" ? "Quản trị viên (ADMIN)" : "Cán bộ quản lý (MANAGER)"}
+            >
+              {currentUser?.role === "ADMIN" ? (
+                <ShieldCheck className="w-6 h-6" />
+              ) : (
+                <Shield className="w-6 h-6" />
+              )}
+            </div>
+            {!isCollapsed && (
+              <div className="min-w-0 transition-opacity duration-200">
+                <div className="text-white font-extrabold text-sm tracking-wide flex items-center gap-1.5 truncate">
+                  <span>{currentUser?.role === "ADMIN" ? "QUẢN TRỊ VIÊN" : "CÁN BỘ QUẢN LÝ"}</span>
+                </div>
+                <div className="text-[11px] text-blue-400 font-medium truncate max-w-[130px]">
+                  {currentUser?.fullName || "Dịch Vụ Người Học"}
+                </div>
+              </div>
             )}
           </div>
-          <div>
-            <div className="text-white font-extrabold text-sm tracking-wide flex items-center gap-1.5">
-              <span>{currentUser?.role === "ADMIN" ? "QUẢN TRỊ VIÊN" : "CÁN BỘ QUẢN LÝ"}</span>
-            </div>
-            <div className="text-[11px] text-blue-400 font-medium truncate max-w-[150px]">
-              {currentUser?.fullName || "Dịch Vụ Người Học"}
-            </div>
-          </div>
+          {!isCollapsed && (
+            <button
+              onClick={toggleSidebar}
+              title="Thu nhỏ thanh menu (Ctrl + B)"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0"
+              aria-label="Thu nhỏ thanh menu"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const active =
@@ -193,20 +251,29 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                title={item.label}
+                className={`relative flex items-center ${
+                  isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3.5 py-2.5"
+                } rounded-xl text-sm font-medium transition-all group ${
                   active
                     ? "bg-blue-600 text-white font-semibold shadow-xs"
                     : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60"
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 ${active ? "text-white" : "text-slate-400"}`} />
-                  <span>{item.label}</span>
+                <div className={`flex items-center ${isCollapsed ? "justify-center" : "gap-3"}`}>
+                  <Icon className={`w-4 h-4 ${active ? "text-white" : "text-slate-400 group-hover:text-slate-200"}`} />
+                  {!isCollapsed && <span>{item.label}</span>}
                 </div>
                 {item.badge !== null && item.badge !== undefined && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-slate-950">
-                    {item.badge}
-                  </span>
+                  isCollapsed ? (
+                    <span className="absolute top-1.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 flex items-center justify-center shadow-xs">
+                      {item.badge}
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-slate-950">
+                      {item.badge}
+                    </span>
+                  )
                 )}
               </Link>
             );
@@ -214,24 +281,65 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </nav>
 
         {/* Footer info & Logout - CỐ ĐỊNH LUÔN HIỂN THỊ ĐÁY DESKTOP */}
-        <div className="shrink-0 mt-auto p-4 border-t border-slate-800 bg-slate-900 space-y-2">
-          <Link
-            href="/"
-            target="_blank"
-            className="flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors border border-slate-800/80"
-          >
-            <span className="flex items-center gap-2">
-              <ExternalLink className="w-4 h-4 text-blue-400" /> Xem Cổng Sinh viên
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-          </Link>
+        <div className="shrink-0 mt-auto p-3 border-t border-slate-800 bg-slate-900 space-y-2">
+          {isCollapsed ? (
+            <>
+              <button
+                onClick={toggleSidebar}
+                title="Mở rộng menu (Ctrl + B)"
+                className="flex items-center justify-center w-full p-2.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors border border-slate-800"
+              >
+                <PanelLeftOpen className="w-4 h-4 text-blue-400" />
+              </button>
 
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-3.5 py-2.5 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-xl transition-colors"
-          >
-            <LogOut className="w-4 h-4" /> Đăng xuất tài khoản
-          </button>
+              <Link
+                href="/"
+                target="_blank"
+                title="Xem Cổng Sinh viên"
+                className="flex items-center justify-center w-full p-2.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors border border-slate-800"
+              >
+                <ExternalLink className="w-4 h-4 text-blue-400" />
+              </Link>
+
+              <button
+                onClick={handleLogout}
+                title="Đăng xuất tài khoản"
+                className="flex items-center justify-center w-full p-2.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-xl transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={toggleSidebar}
+                className="flex items-center justify-between w-full px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 rounded-xl transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <PanelLeftClose className="w-4 h-4 text-slate-400" /> Thu nhỏ menu
+                </span>
+                <span className="text-[10px] text-slate-500 font-mono">Ctrl+B</span>
+              </button>
+
+              <Link
+                href="/"
+                target="_blank"
+                className="flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors border border-slate-800/80"
+              >
+                <span className="flex items-center gap-2">
+                  <ExternalLink className="w-4 h-4 text-blue-400" /> Xem Cổng Sinh viên
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+              </Link>
+
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 w-full px-3.5 py-2.5 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-xl transition-colors"
+              >
+                <LogOut className="w-4 h-4" /> Đăng xuất tài khoản
+              </button>
+            </>
+          )}
         </div>
       </aside>
 
@@ -327,6 +435,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               aria-label="Mở menu"
             >
               <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
+            </button>
+
+            {/* Nút thu nhỏ / mở rộng sidebar trên desktop */}
+            <button
+              onClick={toggleSidebar}
+              className="hidden lg:flex p-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0 items-center justify-center border border-slate-200/80"
+              title={isCollapsed ? "Mở rộng thanh menu (Ctrl + B)" : "Thu nhỏ thanh menu (Ctrl + B)"}
+              aria-label="Thu nhỏ/Mở rộng menu"
+            >
+              {isCollapsed ? (
+                <PanelLeftOpen className="w-5 h-5 text-blue-600" />
+              ) : (
+                <PanelLeftClose className="w-5 h-5 text-slate-600" />
+              )}
             </button>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-lg font-bold text-slate-900 truncate">
