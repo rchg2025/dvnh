@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GraduationCap, FileText, Search, BookOpen, ShieldCheck, Menu, X } from "lucide-react";
+import { GraduationCap, FileText, Search, BookOpen, ShieldCheck, Menu, X, Camera } from "lucide-react";
 import { useState } from "react";
 
 export function Navbar() {
@@ -13,6 +13,7 @@ export function Navbar() {
     { href: "/", label: "Trang chủ", icon: GraduationCap },
     { href: "/dang-ky", label: "Đăng ký giấy tờ", icon: FileText },
     { href: "/tra-cuu", label: "Tra cứu hồ sơ", icon: Search },
+    { href: "/chup-anh-the", label: "Chụp ảnh thẻ SV", icon: Camera },
     { href: "/huong-dan", label: "Hướng dẫn & Quy định", icon: BookOpen },
   ];
 

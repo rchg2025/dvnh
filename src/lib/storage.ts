@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import fs from "fs";
 import path from "path";
 import { Readable } from "stream";
+import { prisma } from "@/lib/db";
 
 export interface UploadResult {
   url: string;
@@ -12,27 +13,99 @@ export interface UploadResult {
   storageType: "GOOGLE_DRIVE" | "LOCAL";
 }
 
+export interface GoogleDriveConfig {
+  clientEmail: string;
+  privateKey: string;
+  folderId: string;
+}
+
+/**
+ * Phân tích và trích xuất cấu hình Google Drive từ chuỗi (hỗ trợ dán cả JSON file Service Account)
+ */
+export function parseGoogleDriveConfig(
+  clientEmailInput: string,
+  privateKeyInput: string,
+  folderIdInput: string
+): GoogleDriveConfig {
+  let clientEmail = (clientEmailInput || "").trim();
+  let privateKey = (privateKeyInput || "").trim();
+  let folderId = (folderIdInput || "").trim();
+
+  // Kiểm tra nếu người dùng dán toàn bộ file JSON Service Account vào ô Private Key hoặc Client Email
+  const jsonCandidate = privateKey.startsWith("{")
+    ? privateKey
+    : clientEmail.startsWith("{")
+    ? clientEmail
+    : null;
+
+  if (jsonCandidate) {
+    try {
+      const parsed = JSON.parse(jsonCandidate);
+      if (parsed.client_email) clientEmail = parsed.client_email;
+      if (parsed.private_key) privateKey = parsed.private_key;
+    } catch {}
+  }
+
+  // Chuẩn hóa ký tự xuống dòng của private key
+  if (privateKey) {
+    privateKey = privateKey.replace(/\\n/g, "\n");
+  }
+
+  return { clientEmail, privateKey, folderId };
+}
+
+/**
+ * Lấy cấu hình Google Drive từ DB (SystemSetting) hoặc fallback sang process.env
+ */
+export async function getGoogleDriveConfig(): Promise<GoogleDriveConfig> {
+  let clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || "";
+  let privateKey = process.env.GOOGLE_PRIVATE_KEY || "";
+  let folderId = process.env.GOOGLE_DRIVE_FOLDER_ID || "";
+
+  try {
+    const setting = await prisma.systemSetting.findUnique({
+      where: { key: "GOOGLE_DRIVE_CONFIG" },
+    });
+
+    if (setting?.value) {
+      const parsed = JSON.parse(setting.value);
+      if (parsed.clientEmail) clientEmail = parsed.clientEmail;
+      if (parsed.privateKey) privateKey = parsed.privateKey;
+      if (parsed.folderId) folderId = parsed.folderId;
+    }
+  } catch (err) {
+    console.error("Lỗi đọc cấu hình Google Drive từ database:", err);
+  }
+
+  return parseGoogleDriveConfig(clientEmail, privateKey, folderId);
+}
+
 /**
  * Khởi tạo Google Drive API Client (hỗ trợ Google Team Drive / Shared Drive)
  */
-function getGoogleDriveClient() {
-  const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  let privateKey = process.env.GOOGLE_PRIVATE_KEY;
+export async function getGoogleDriveClient(customConfig?: Partial<GoogleDriveConfig>) {
+  const config = customConfig
+    ? parseGoogleDriveConfig(
+        customConfig.clientEmail || "",
+        customConfig.privateKey || "",
+        customConfig.folderId || ""
+      )
+    : await getGoogleDriveConfig();
 
-  if (!clientEmail || !privateKey) {
+  if (!config.clientEmail || !config.privateKey) {
     return null;
   }
 
-  // Xử lý xuống dòng cho private key từ file .env
-  privateKey = privateKey.replace(/\\n/g, "\n");
-
   const auth = new google.auth.JWT({
-    email: clientEmail,
-    key: privateKey,
+    email: config.clientEmail,
+    key: config.privateKey,
     scopes: ["https://www.googleapis.com/auth/drive"],
   });
 
-  return google.drive({ version: "v3", auth });
+  return {
+    drive: google.drive({ version: "v3", auth }),
+    folderId: config.folderId,
+  };
 }
 
 /**
@@ -42,22 +115,21 @@ export async function uploadFile(
   fileBuffer: Buffer,
   fileName: string,
   mimeType: string,
-  subfolderName: "student_docs" | "issued_certs" = "student_docs"
+  subfolderName: "student_docs" | "issued_certs" | "student_cards" = "student_docs"
 ): Promise<UploadResult> {
-  const drive = getGoogleDriveClient();
-  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
+  const gDrive = await getGoogleDriveClient();
 
   // 1. Thử upload lên Google Team Drive nếu đã cấu hình
-  if (drive && folderId) {
+  if (gDrive?.drive && gDrive.folderId) {
     try {
       const bufferStream = new Readable();
       bufferStream.push(fileBuffer);
       bufferStream.push(null);
 
-      const response = await drive.files.create({
+      const response = await gDrive.drive.files.create({
         requestBody: {
           name: `${Date.now()}_${fileName}`,
-          parents: [folderId],
+          parents: [gDrive.folderId],
           description: `Tải lên từ Cổng Dịch vụ Người học (${subfolderName})`,
         },
         media: {
@@ -72,7 +144,7 @@ export async function uploadFile(
 
       // Cấp quyền chia sẻ công khai cho bất kỳ ai có link (anyone with link can view)
       try {
-        await drive.permissions.create({
+        await gDrive.drive.permissions.create({
           fileId: fileId,
           requestBody: {
             role: "reader",
@@ -81,7 +153,7 @@ export async function uploadFile(
           supportsAllDrives: true,
         });
       } catch (permError) {
-        console.warn("Lưu ý: Không thể gán quyền chia sẻ Google Drive (có thể do chính sách tổ chức):", permError);
+        console.warn("Lưu ý: Không thể gán quyền chia sẻ Google Drive:", permError);
       }
 
       // Lấy link xem hoặc tải trực tiếp
@@ -127,24 +199,23 @@ export async function uploadFile(
 /**
  * Kiểm tra trạng thái kết nối Google Drive
  */
-export async function checkGoogleDriveConnection(): Promise<{
+export async function checkGoogleDriveConnection(customConfig?: Partial<GoogleDriveConfig>): Promise<{
   connected: boolean;
   message: string;
   folderName?: string;
 }> {
-  const drive = getGoogleDriveClient();
-  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
+  const gDrive = await getGoogleDriveClient(customConfig);
 
-  if (!drive || !folderId) {
+  if (!gDrive?.drive || !gDrive.folderId) {
     return {
       connected: false,
-      message: "Chưa cấu hình GOOGLE_SERVICE_ACCOUNT_EMAIL, PRIVATE_KEY hoặc FOLDER_ID trong .env",
+      message: "Chưa nhập Email Service Account, Private Key hoặc Folder ID.",
     };
   }
 
   try {
-    const res = await drive.files.get({
-      fileId: folderId,
+    const res = await gDrive.drive.files.get({
+      fileId: gDrive.folderId,
       fields: "id, name, driveId",
       supportsAllDrives: true,
     });
@@ -157,7 +228,7 @@ export async function checkGoogleDriveConnection(): Promise<{
   } catch (error: any) {
     return {
       connected: false,
-      message: `Kết nối Google Drive thất bại: ${error.message || "Lỗi xác thực"}`,
+      message: `Kết nối Google Drive thất bại: ${error.message || "Lỗi xác thực hoặc không có quyền truy cập Thư mục"}`,
     };
   }
 }

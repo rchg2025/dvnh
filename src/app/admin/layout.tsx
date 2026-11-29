@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Database,
   Loader2,
+  IdCard,
 } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -87,6 +88,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       icon: FileText,
       badge: pendingCount > 0 ? pendingCount : null,
     },
+    { href: "/admin/the-sinh-vien", label: "Ảnh Thẻ Sinh viên", icon: IdCard },
     { href: "/admin/sinh-vien", label: "Quản lý Sinh viên", icon: Users },
     { href: "/admin/lop", label: "Quản lý Lớp học", icon: GraduationCap },
     { href: "/admin/khoa", label: "Quản lý Khoa", icon: Building2 },

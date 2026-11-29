@@ -52,6 +52,7 @@ model Student {
   classId             String
   class               Class                @relation(fields: [classId], references: [id], onDelete: Cascade)
   certificateRequests CertificateRequest[]
+  cardPhotos          StudentCardPhoto[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 }
@@ -114,4 +115,28 @@ model SystemSetting {
   value       String
   description String?
   updatedAt   DateTime @updatedAt
+}
+
+model StudentCardPhoto {
+  id              String   @id @default(cuid())
+  studentCode     String
+  studentName     String
+  className       String?
+  facultyName     String?
+  campusName      String?
+  phone           String?
+  email           String?
+  originalUrl     String   // Đường dẫn ảnh gốc chụp đầy đủ
+  croppedUrl      String   // Đường dẫn ảnh 3x4 cắt chuẩn in thẻ
+  driveOriginalId String?  // Google Drive File ID ảnh gốc
+  driveCroppedId  String?  // Google Drive File ID ảnh 3x4
+  storageType     String   @default("LOCAL") // GOOGLE_DRIVE, LOCAL
+  status          String   @default("SUBMITTED") // SUBMITTED, APPROVED, PRINTED, REJECTED
+  adminNote       String?
+  printedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  studentId       String?
+  student         Student? @relation(fields: [studentId], references: [id], onDelete: SetNull)
 }

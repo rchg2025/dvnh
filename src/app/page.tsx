@@ -8,6 +8,7 @@ import {
   ArrowRight,
   PhoneCall,
   Sparkles,
+  Camera,
 } from "lucide-react";
 import { prisma } from "@/lib/db";
 
@@ -56,11 +57,19 @@ export default async function HomePage() {
               </Link>
 
               <Link
+                href="/chup-anh-the"
+                className="w-full sm:w-auto px-7 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-base shadow-lg shadow-blue-600/30 hover:shadow-xl hover:scale-105 transition-all flex items-center justify-center gap-2"
+              >
+                <Camera className="w-5 h-5" />
+                Chụp ảnh làm thẻ SV
+              </Link>
+
+              <Link
                 href="/tra-cuu"
-                className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-base backdrop-blur-md border border-white/20 transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-7 py-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-base backdrop-blur-md border border-white/20 transition-all flex items-center justify-center gap-2"
               >
                 <Search className="w-5 h-5" />
-                Tra cứu tiến độ hồ sơ
+                Tra cứu hồ sơ
               </Link>
             </div>
 

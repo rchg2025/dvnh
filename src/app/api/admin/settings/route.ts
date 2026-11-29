@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isAuthenticated } from "@/lib/auth";
-import { checkGoogleDriveConnection } from "@/lib/storage";
+import { checkGoogleDriveConnection, parseGoogleDriveConfig } from "@/lib/storage";
+import { testSmtpConnection } from "@/lib/mail";
 
 export async function GET() {
   try {
@@ -10,11 +11,13 @@ export async function GET() {
 
     const settings = await prisma.systemSetting.findMany();
     const driveStatus = await checkGoogleDriveConnection();
+    const smtpStatus = await testSmtpConnection();
 
     return NextResponse.json({
       success: true,
       settings,
       googleDriveStatus: driveStatus,
+      smtpStatus: smtpStatus,
     });
   } catch (error: any) {
     console.error("Lỗi lấy cài đặt hệ thống:", error);
@@ -27,21 +30,66 @@ export async function POST(req: NextRequest) {
     const authed = await isAuthenticated();
     if (!authed) return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
 
-    const { key, value, description } = await req.json();
+    const body = await req.json();
 
+    // 1. Kiểm tra kết nối Google Drive (không bắt buộc phải lưu trước)
+    if (body.action === "test_drive") {
+      const config = parseGoogleDriveConfig(
+        body.clientEmail || "",
+        body.privateKey || "",
+        body.folderId || ""
+      );
+      const result = await checkGoogleDriveConnection(config);
+      return NextResponse.json({
+        success: result.connected,
+        message: result.message,
+        folderName: result.folderName,
+        parsedConfig: {
+          clientEmail: config.clientEmail,
+          folderId: config.folderId,
+        },
+      });
+    }
+
+    // 2. Kiểm tra kết nối SMTP Gmail
+    if (body.action === "test_smtp") {
+      const result = await testSmtpConnection({
+        host: body.host || "smtp.gmail.com",
+        port: Number(body.port || 465),
+        user: body.user || "",
+        pass: body.pass || "",
+        senderName: body.senderName || "",
+      });
+      return NextResponse.json(result);
+    }
+
+    // 3. Lưu cài đặt thông thường (key, value)
+    const { key, value, description } = body;
     if (!key) {
       return NextResponse.json({ error: "Mã cài đặt (key) là bắt buộc" }, { status: 400 });
+    }
+
+    let finalValue = typeof value === "object" ? JSON.stringify(value) : String(value);
+
+    // Tự động phân tích JSON nếu lưu cấu hình Google Drive
+    if (key === "GOOGLE_DRIVE_CONFIG" && typeof value === "object") {
+      const parsed = parseGoogleDriveConfig(
+        value.clientEmail || "",
+        value.privateKey || "",
+        value.folderId || ""
+      );
+      finalValue = JSON.stringify(parsed);
     }
 
     const updated = await prisma.systemSetting.upsert({
       where: { key },
       update: {
-        value: typeof value === "object" ? JSON.stringify(value) : String(value),
+        value: finalValue,
         description,
       },
       create: {
         key,
-        value: typeof value === "object" ? JSON.stringify(value) : String(value),
+        value: finalValue,
         description,
       },
     });
