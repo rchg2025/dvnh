@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isAuthenticated } from "@/lib/auth";
+import { sendStudentCardStatusEmail } from "@/lib/mail";
 
 export async function PATCH(
   req: NextRequest,
@@ -13,7 +14,8 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    const { status, adminNote } = await req.json();
+    const body = await req.json();
+    const { status, adminNote, email: newEmail, sendNotification = true } = body;
 
     const data: any = {};
     if (status) {
@@ -25,13 +27,55 @@ export async function PATCH(
     if (adminNote !== undefined) {
       data.adminNote = adminNote;
     }
+    if (newEmail !== undefined && newEmail.trim()) {
+      data.email = newEmail.trim();
+    }
 
     const updated = await prisma.studentCardPhoto.update({
       where: { id },
       data,
+      include: {
+        student: {
+          include: {
+            class: {
+              include: {
+                faculty: true,
+              },
+            },
+          },
+        },
+      },
     });
 
-    return NextResponse.json({ success: true, data: updated });
+    // Xác định email gửi thông báo
+    const targetEmail =
+      updated.email || updated.student?.email || (newEmail ? newEmail.trim() : "");
+
+    let emailSent = false;
+    if (sendNotification && targetEmail && status && (status === "PRINTED" || status === "REJECTED")) {
+      try {
+        await sendStudentCardStatusEmail({
+          studentName: updated.studentName,
+          studentCode: updated.studentCode,
+          email: targetEmail,
+          status,
+          adminNote: updated.adminNote || undefined,
+          className: updated.className || updated.student?.class?.name,
+          facultyName: updated.facultyName || updated.student?.class?.faculty?.name,
+          campusName: updated.campusName || updated.student?.class?.campus || undefined,
+        });
+        emailSent = true;
+      } catch (emailErr) {
+        console.error("Lỗi gửi email cập nhật thẻ SV:", emailErr);
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: updated,
+      emailSent,
+      targetEmail: targetEmail || null,
+    });
   } catch (error: any) {
     console.error("Lỗi cập nhật trạng thái ảnh thẻ:", error);
     return NextResponse.json(

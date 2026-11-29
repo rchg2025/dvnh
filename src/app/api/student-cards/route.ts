@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { uploadFile } from "@/lib/storage";
 import { isAuthenticated } from "@/lib/auth";
+import { sendStudentCardStatusEmail } from "@/lib/mail";
 
 // Helper chuyển base64 Data URL thành Buffer
 function base64ToBuffer(dataUrl: string): { buffer: Buffer; mimeType: string } {
@@ -12,11 +13,26 @@ function base64ToBuffer(dataUrl: string): { buffer: Buffer; mimeType: string } {
       buffer: Buffer.from(matches[2], "base64"),
     };
   }
-  // Nếu là base64 thuần
   return {
     mimeType: "image/jpeg",
     buffer: Buffer.from(dataUrl, "base64"),
   };
+}
+
+// Helper chuẩn hóa đường link ảnh xem trực tiếp qua Proxy hoặc Local
+function formatPhotoUrl(rawUrl?: string, driveId?: string | null): string {
+  if (driveId) {
+    return `/api/files/drive?id=${driveId}`;
+  }
+  if (!rawUrl) return "";
+  if (rawUrl.startsWith("/") || rawUrl.startsWith("data:")) {
+    return rawUrl;
+  }
+  const match = rawUrl.match(/id=([a-zA-Z0-9_-]+)/);
+  if (match) {
+    return `/api/files/drive?id=${match[1]}`;
+  }
+  return rawUrl;
 }
 
 /**
@@ -46,16 +62,49 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const [photos, total, countSubmitted, countPrinted, countRejected] = await Promise.all([
+    const [rawPhotos, total, countSubmitted, countPrinted, countRejected] = await Promise.all([
       prisma.studentCardPhoto.findMany({
         where,
         orderBy: { createdAt: "desc" },
+        include: {
+          student: {
+            include: {
+              class: {
+                include: {
+                  faculty: true,
+                },
+              },
+            },
+          },
+        },
       }),
       prisma.studentCardPhoto.count(),
       prisma.studentCardPhoto.count({ where: { status: "SUBMITTED" } }),
       prisma.studentCardPhoto.count({ where: { status: "PRINTED" } }),
       prisma.studentCardPhoto.count({ where: { status: "REJECTED" } }),
     ]);
+
+    // Chuẩn hóa dữ liệu trả về cho client hiển thị chính xác
+    const photos = rawPhotos.map((p) => {
+      const studentClass = p.student?.class;
+      const isClassId = p.className?.startsWith("cmx") || !p.className;
+      const resolvedClassName = isClassId ? (studentClass?.name || p.className) : p.className;
+      const resolvedFacultyName = p.facultyName || studentClass?.faculty?.name || "";
+      const resolvedCampusName = p.campusName || studentClass?.campus || "";
+      const resolvedPhone = p.phone || p.student?.phone || "";
+      const resolvedEmail = p.email || p.student?.email || "";
+
+      return {
+        ...p,
+        className: resolvedClassName,
+        facultyName: resolvedFacultyName,
+        campusName: resolvedCampusName,
+        phone: resolvedPhone,
+        email: resolvedEmail,
+        croppedUrl: formatPhotoUrl(p.croppedUrl, p.driveCroppedId),
+        originalUrl: formatPhotoUrl(p.originalUrl, p.driveOriginalId),
+      };
+    });
 
     return NextResponse.json({
       success: true,
@@ -132,18 +181,46 @@ export async function POST(req: NextRequest) {
     // 3. Tìm sinh viên trong database để liên kết
     const student = await prisma.student.findUnique({
       where: { studentCode },
+      include: {
+        class: {
+          include: {
+            faculty: true,
+          },
+        },
+      },
     });
+
+    const finalClassName = className || student?.class?.name || "";
+    const finalFacultyName = facultyName || student?.class?.faculty?.name || "";
+    const finalCampusName = campusName || student?.class?.campus || "";
+    const finalPhone = phone || student?.phone || "";
+    const finalEmail = email || student?.email || "";
+
+    // Nếu sinh viên nhập số điện thoại hoặc email mới, cập nhật vào bảng Student
+    if (student && (phone || email)) {
+      try {
+        await prisma.student.update({
+          where: { id: student.id },
+          data: {
+            phone: finalPhone || student.phone,
+            email: finalEmail || student.email,
+          },
+        });
+      } catch (err) {
+        console.warn("Không thể cập nhật thông tin liên hệ sinh viên:", err);
+      }
+    }
 
     // 4. Lưu bản ghi ảnh thẻ vào cơ sở dữ liệu
     const record = await prisma.studentCardPhoto.create({
       data: {
         studentCode,
         studentName,
-        className: className || student?.classId || "",
-        facultyName: facultyName || "",
-        campusName: campusName || "",
-        phone: phone || student?.phone || "",
-        email: email || student?.email || "",
+        className: finalClassName,
+        facultyName: finalFacultyName,
+        campusName: finalCampusName,
+        phone: finalPhone,
+        email: finalEmail,
         originalUrl: uploadOrigResult.url,
         croppedUrl: uploadCropResult.url,
         driveOriginalId: uploadOrigResult.driveFileId,
@@ -155,10 +232,29 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // 5. Gửi email xác nhận nộp hồ sơ thành công tới sinh viên
+    if (finalEmail) {
+      sendStudentCardStatusEmail({
+        studentName,
+        studentCode,
+        email: finalEmail,
+        status: "SUBMITTED",
+        className: finalClassName,
+        facultyName: finalFacultyName,
+        campusName: finalCampusName,
+      }).catch((emailErr) => {
+        console.error("Lỗi gửi email xác nhận ảnh thẻ:", emailErr);
+      });
+    }
+
     return NextResponse.json({
       success: true,
       message: "Nộp ảnh thẻ sinh viên thành công!",
-      data: record,
+      data: {
+        ...record,
+        croppedUrl: formatPhotoUrl(record.croppedUrl, record.driveCroppedId),
+        originalUrl: formatPhotoUrl(record.originalUrl, record.driveOriginalId),
+      },
     });
   } catch (error: any) {
     console.error("Lỗi nộp ảnh thẻ sinh viên:", error);

@@ -20,6 +20,7 @@ import {
   X,
   FileCheck2,
   RefreshCw,
+  Mail,
 } from "lucide-react";
 
 interface CardPhotoItem {
@@ -58,8 +59,42 @@ export default function AdminStudentCardsPage() {
   const [selectedPhoto, setSelectedPhoto] = useState<CardPhotoItem | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [adminNoteInput, setAdminNoteInput] = useState("");
+  const [studentEmailInput, setStudentEmailInput] = useState("");
+  const [sendNotificationInput, setSendNotificationInput] = useState(true);
   const [actionSuccess, setActionSuccess] = useState("");
   const [actionError, setActionError] = useState("");
+
+  // Helper chuẩn hóa URL ảnh xem trước
+  const getImageSrc = (itemUrl?: string, driveId?: string | null) => {
+    if (driveId) {
+      return `/api/files/drive?id=${driveId}`;
+    }
+    if (!itemUrl) return "";
+    if (itemUrl.startsWith("/") || itemUrl.startsWith("data:")) {
+      return itemUrl;
+    }
+    const match = itemUrl.match(/id=([a-zA-Z0-9_-]+)/);
+    if (match) {
+      return `/api/files/drive?id=${match[1]}`;
+    }
+    return itemUrl;
+  };
+
+  // Helper chuẩn hóa link tải ảnh về máy
+  const getDownloadUrl = (itemUrl?: string, driveId?: string | null, filename?: string) => {
+    const safeName = encodeURIComponent(filename || "photo.jpg");
+    if (driveId) {
+      return `/api/files/drive?id=${driveId}&download=1&filename=${safeName}`;
+    }
+    if (itemUrl) {
+      const match = itemUrl.match(/id=([a-zA-Z0-9_-]+)/);
+      if (match) {
+        return `/api/files/drive?id=${match[1]}&download=1&filename=${safeName}`;
+      }
+      return itemUrl;
+    }
+    return "#";
+  };
 
   const fetchCardPhotos = async () => {
     setIsLoading(true);
@@ -103,14 +138,33 @@ export default function AdminStudentCardsPage() {
         body: JSON.stringify({
           status: newStatus,
           adminNote: adminNoteInput || undefined,
+          email: studentEmailInput || undefined,
+          sendNotification: sendNotificationInput,
         }),
       });
       const data = await res.json();
       if (data.success) {
-        setActionSuccess(`Đã cập nhật trạng thái sang "${newStatus}"!`);
+        const statusLabel =
+          newStatus === "PRINTED"
+            ? "Đã in thẻ"
+            : newStatus === "REJECTED"
+            ? "Yêu cầu chụp lại"
+            : newStatus;
+
+        let msg = `Đã cập nhật trạng thái sang "${statusLabel}"!`;
+        if (data.emailSent) {
+          msg += ` Đã gửi email thông báo thành công tới ${data.targetEmail}.`;
+        } else if (sendNotificationInput && !data.targetEmail) {
+          msg += ` (Lưu ý: Sinh viên chưa có email nên chưa gửi được thư thông báo).`;
+        }
+        setActionSuccess(msg);
         fetchCardPhotos();
         if (selectedPhoto && selectedPhoto.id === id) {
-          setSelectedPhoto(data.data);
+          setSelectedPhoto({
+            ...selectedPhoto,
+            ...data.data,
+            email: studentEmailInput || selectedPhoto.email,
+          });
         }
       } else {
         setActionError(data.error || "Cập nhật thất bại");
@@ -272,13 +326,20 @@ export default function AdminStudentCardsPage() {
               <div className="relative aspect-3/4 bg-slate-100 overflow-hidden cursor-pointer" onClick={() => {
                 setSelectedPhoto(item);
                 setAdminNoteInput(item.adminNote || "");
+                setStudentEmailInput(item.email || "");
+                setSendNotificationInput(true);
                 setActionSuccess("");
                 setActionError("");
               }}>
                 <img
-                  src={item.croppedUrl}
+                  src={getImageSrc(item.croppedUrl, item.driveCroppedId)}
                   alt={item.studentName}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  onError={(e) => {
+                    if (item.driveCroppedId && !e.currentTarget.src.includes("/api/files/drive")) {
+                      e.currentTarget.src = `/api/files/drive?id=${item.driveCroppedId}`;
+                    }
+                  }}
                 />
                 <div className="absolute top-2 left-2">
                   {getStatusBadge(item.status)}
@@ -308,6 +369,8 @@ export default function AdminStudentCardsPage() {
                   onClick={() => {
                     setSelectedPhoto(item);
                     setAdminNoteInput(item.adminNote || "");
+                    setStudentEmailInput(item.email || "");
+                    setSendNotificationInput(true);
                     setActionSuccess("");
                     setActionError("");
                   }}
@@ -317,7 +380,7 @@ export default function AdminStudentCardsPage() {
                 </button>
 
                 <a
-                  href={item.croppedUrl}
+                  href={getDownloadUrl(item.croppedUrl, item.driveCroppedId, `${item.studentCode}_${item.studentName.replace(/\s+/g, "_")}_3x4.jpg`)}
                   download={`${item.studentCode}_${item.studentName.replace(/\s+/g, "_")}_3x4.jpg`}
                   className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1 shadow-2xs"
                   title="Tải ảnh 3x4"
@@ -361,13 +424,18 @@ export default function AdminStudentCardsPage() {
                   </span>
                   <div className="w-44 aspect-3/4 mx-auto rounded-xl overflow-hidden shadow-md border-2 border-white bg-slate-200">
                     <img
-                      src={selectedPhoto.croppedUrl}
+                      src={getImageSrc(selectedPhoto.croppedUrl, selectedPhoto.driveCroppedId)}
                       alt="Ảnh 3x4"
                       className="w-full h-full object-cover"
+                      onError={(e) => {
+                        if (selectedPhoto.driveCroppedId && !e.currentTarget.src.includes("/api/files/drive")) {
+                          e.currentTarget.src = `/api/files/drive?id=${selectedPhoto.driveCroppedId}`;
+                        }
+                      }}
                     />
                   </div>
                   <a
-                    href={selectedPhoto.croppedUrl}
+                    href={getDownloadUrl(selectedPhoto.croppedUrl, selectedPhoto.driveCroppedId, `${selectedPhoto.studentCode}_${selectedPhoto.studentName.replace(/\s+/g, "_")}_3x4.jpg`)}
                     download={`${selectedPhoto.studentCode}_${selectedPhoto.studentName.replace(/\s+/g, "_")}_3x4.jpg`}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs"
                   >
@@ -382,13 +450,18 @@ export default function AdminStudentCardsPage() {
                   </span>
                   <div className="w-full aspect-4/3 rounded-xl overflow-hidden shadow-sm border border-slate-300 bg-slate-900 flex items-center justify-center">
                     <img
-                      src={selectedPhoto.originalUrl}
+                      src={getImageSrc(selectedPhoto.originalUrl, selectedPhoto.driveOriginalId)}
                       alt="Ảnh gốc"
                       className="w-full h-full object-contain"
+                      onError={(e) => {
+                        if (selectedPhoto.driveOriginalId && !e.currentTarget.src.includes("/api/files/drive")) {
+                          e.currentTarget.src = `/api/files/drive?id=${selectedPhoto.driveOriginalId}`;
+                        }
+                      }}
                     />
                   </div>
                   <a
-                    href={selectedPhoto.originalUrl}
+                    href={getDownloadUrl(selectedPhoto.originalUrl, selectedPhoto.driveOriginalId, `${selectedPhoto.studentCode}_${selectedPhoto.studentName.replace(/\s+/g, "_")}_FULL.jpg`)}
                     download={`${selectedPhoto.studentCode}_${selectedPhoto.studentName.replace(/\s+/g, "_")}_FULL.jpg`}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold"
                   >
@@ -437,6 +510,35 @@ export default function AdminStudentCardsPage() {
                   <span className="text-slate-400 block">Trạng thái:</span>
                   {getStatusBadge(selectedPhoto.status)}
                 </div>
+              </div>
+
+              {/* Cấu hình Email Thông Báo Sinh Viên */}
+              <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-200/80 space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Mail className="w-4 h-4 text-blue-600" />
+                    Email nhận thông báo của sinh viên:
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-blue-900 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={sendNotificationInput}
+                      onChange={(e) => setSendNotificationInput(e.target.checked)}
+                      className="w-4 h-4 rounded text-blue-600 focus:ring-0"
+                    />
+                    <span>Gửi email thông báo tự động</span>
+                  </label>
+                </div>
+                <input
+                  type="email"
+                  value={studentEmailInput}
+                  onChange={(e) => setStudentEmailInput(e.target.value)}
+                  placeholder="Nhập email sinh viên để gửi thông báo kết quả in thẻ/chụp lại..."
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                />
+                <p className="text-[11px] text-slate-500">
+                  Hệ thống sẽ gửi email có đầy đủ logo, thông tin người quản lý, địa chỉ nhận thẻ và hướng dẫn chi tiết theo đúng cấu hình SMTP Gmail.
+                </p>
               </div>
 
               {/* Admin Note & Status Controls */}

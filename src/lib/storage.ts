@@ -156,11 +156,8 @@ export async function uploadFile(
         console.warn("Lưu ý: Không thể gán quyền chia sẻ Google Drive:", permError);
       }
 
-      // Lấy link xem hoặc tải trực tiếp
-      const directUrl =
-        response.data.webContentLink ||
-        response.data.webViewLink ||
-        `https://drive.google.com/file/d/${fileId}/view?usp=sharing`;
+      // Trả về link qua API proxy của hệ thống để hiển thị trực tiếp an toàn trên mọi trình duyệt
+      const directUrl = `/api/files/drive?id=${fileId}`;
 
       return {
         url: directUrl,
