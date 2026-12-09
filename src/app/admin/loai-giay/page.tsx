@@ -29,13 +29,22 @@ interface CertTypeItem {
   templateNote?: string;
   isActive: boolean;
   order: number;
+  managers?: { id: string; fullName: string }[];
   _count?: {
     requests: number;
   };
 }
 
+interface AssigneeItem {
+  id: string;
+  fullName: string;
+  username: string;
+}
+
 export default function CertificateTypeManagementPage() {
   const [types, setTypes] = useState<CertTypeItem[]>([]);
+  const [members, setMembers] = useState<AssigneeItem[]>([]);
+  const [canAssignMembers, setCanAssignMembers] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Modal
@@ -49,6 +58,7 @@ export default function CertificateTypeManagementPage() {
     fee: 0,
     requiredDocsText: "",
     templateNote: "",
+    managerIds: [] as string[],
     isActive: true,
     order: 0,
   });
@@ -72,6 +82,15 @@ export default function CertificateTypeManagementPage() {
 
   useEffect(() => {
     fetchTypes();
+    fetch("/api/admin/certificate-types/assignees")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setMembers(data.members || []);
+          setCanAssignMembers(true);
+        }
+      })
+      .catch((err) => console.error("Lỗi tải thành viên phụ trách:", err));
   }, []);
 
   const openAddModal = () => {
@@ -84,6 +103,7 @@ export default function CertificateTypeManagementPage() {
       fee: 0,
       requiredDocsText: "",
       templateNote: "",
+      managerIds: [],
       isActive: true,
       order: types.length + 1,
     });
@@ -101,6 +121,7 @@ export default function CertificateTypeManagementPage() {
       fee: t.fee,
       requiredDocsText: (t.requiredDocsList || []).join("\n"),
       templateNote: t.templateNote || "",
+      managerIds: (t.managers || []).map((member) => member.id),
       isActive: t.isActive,
       order: t.order || 0,
     });
@@ -144,14 +165,17 @@ export default function CertificateTypeManagementPage() {
         ? `/api/admin/certificate-types/${editingType.id}`
         : "/api/admin/certificate-types";
       const method = editingType ? "PUT" : "POST";
+      const { managerIds, ...typeFormData } = formData;
+      const payload = {
+        ...typeFormData,
+        ...(canAssignMembers ? { managerIds } : {}),
+        requiredDocsList: docsArray,
+      };
 
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          requiredDocsList: docsArray,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -243,6 +267,14 @@ export default function CertificateTypeManagementPage() {
                 {t.description && (
                   <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
                     {t.description}
+                  </p>
+                )}
+
+                {t.managers && (
+                  <p className="text-xs text-slate-500">
+                    Thành viên phụ trách: {t.managers.length
+                      ? t.managers.map((member) => member.fullName).join(", ")
+                      : "Chưa phân công"}
                   </p>
                 )}
 
@@ -367,6 +399,44 @@ export default function CertificateTypeManagementPage() {
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white placeholder:text-slate-400"
                   />
                 </div>
+
+                {canAssignMembers && (
+                  <fieldset className="col-span-2">
+                    <legend className="block text-xs font-semibold text-slate-700 mb-2">
+                      Thành viên được nhận hồ sơ
+                    </legend>
+                    {members.length ? (
+                      <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-300 divide-y divide-slate-100">
+                        {members.map((member) => (
+                          <label
+                            key={member.id}
+                            className="flex items-center gap-2 px-3 py-2 text-xs text-slate-700 cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={formData.managerIds.includes(member.id)}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  managerIds: e.target.checked
+                                    ? [...formData.managerIds, member.id]
+                                    : formData.managerIds.filter((id) => id !== member.id),
+                                })
+                              }
+                              className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                            />
+                            <span className="font-medium">{member.fullName}</span>
+                            <span className="text-slate-400">({member.username})</span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-500">
+                        Chưa có thành viên MANAGER đang hoạt động.
+                      </p>
+                    )}
+                  </fieldset>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">

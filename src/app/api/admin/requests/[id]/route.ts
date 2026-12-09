@@ -1,21 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { isAuthenticated } from "@/lib/auth";
+import { getCurrentAdmin } from "@/lib/auth";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authed = await isAuthenticated();
-    if (!authed) {
+    const currentAdmin = await getCurrentAdmin();
+    if (!currentAdmin) {
       return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
     }
 
     const { id } = await params;
 
-    const request = await prisma.certificateRequest.findUnique({
-      where: { id },
+    const request = await prisma.certificateRequest.findFirst({
+      where: {
+        id,
+        ...(currentAdmin.role === "ADMIN"
+          ? {}
+          : { certificateType: { managers: { some: { id: currentAdmin.id } } } }),
+      },
       include: {
         certificateType: true,
         student: {
@@ -55,12 +60,25 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authed = await isAuthenticated();
-    if (!authed) {
+    const currentAdmin = await getCurrentAdmin();
+    if (!currentAdmin) {
       return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
     }
 
     const { id } = await params;
+    const accessibleRequest = await prisma.certificateRequest.findFirst({
+      where: {
+        id,
+        ...(currentAdmin.role === "ADMIN"
+          ? {}
+          : { certificateType: { managers: { some: { id: currentAdmin.id } } } }),
+      },
+      select: { id: true },
+    });
+    if (!accessibleRequest) {
+      return NextResponse.json({ error: "Không tìm thấy hồ sơ yêu cầu" }, { status: 404 });
+    }
+
     const body = await req.json();
 
     const {
@@ -123,12 +141,24 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authed = await isAuthenticated();
-    if (!authed) {
+    const currentAdmin = await getCurrentAdmin();
+    if (!currentAdmin) {
       return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
     }
 
     const { id } = await params;
+    if (currentAdmin.role !== "ADMIN") {
+      const accessibleRequest = await prisma.certificateRequest.findFirst({
+        where: {
+          id,
+          certificateType: { managers: { some: { id: currentAdmin.id } } },
+        },
+        select: { id: true },
+      });
+      if (!accessibleRequest) {
+        return NextResponse.json({ error: "Không tìm thấy hồ sơ yêu cầu" }, { status: 404 });
+      }
+    }
     await prisma.certificateRequest.delete({ where: { id } });
 
     return NextResponse.json({ success: true, message: "Đã xóa hồ sơ thành công" });

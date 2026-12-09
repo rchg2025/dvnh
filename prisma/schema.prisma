@@ -69,6 +69,7 @@ model CertificateType {
   isActive       Boolean              @default(true)
   order          Int                  @default(0)
   requests       CertificateRequest[]
+  managers       AdminUser[]           @relation("CertificateTypeManagers")
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
 }
@@ -106,6 +107,7 @@ model AdminUser {
   email           String?
   role            String    @default("ADMIN") // ADMIN, MANAGER
   active          Boolean   @default(true)
+  managedCertificateTypes CertificateType[] @relation("CertificateTypeManagers")
   resetOtp        String?
   resetOtpExpires DateTime?
   createdAt       DateTime  @default(now())

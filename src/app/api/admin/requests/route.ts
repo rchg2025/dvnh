@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { isAuthenticated } from "@/lib/auth";
+import { getCurrentAdmin } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   try {
-    const authed = await isAuthenticated();
-    if (!authed) {
+    const currentAdmin = await getCurrentAdmin();
+    if (!currentAdmin) {
       return NextResponse.json({ error: "Chưa đăng nhập" }, { status: 401 });
     }
 
@@ -18,6 +18,10 @@ export async function GET(req: NextRequest) {
     const limit = Math.max(1, parseInt(searchParams.get("limit") || "20", 10));
 
     const where: any = {};
+
+    if (currentAdmin.role !== "ADMIN") {
+      where.certificateType = { managers: { some: { id: currentAdmin.id } } };
+    }
 
     if (status && status !== "ALL") {
       where.status = status;

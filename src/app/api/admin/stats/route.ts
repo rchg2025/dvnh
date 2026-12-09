@@ -1,13 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { isAuthenticated } from "@/lib/auth";
+import { getCurrentAdmin } from "@/lib/auth";
 
 export async function GET() {
   try {
-    const authed = await isAuthenticated();
-    if (!authed) {
+    const currentAdmin = await getCurrentAdmin();
+    if (!currentAdmin) {
       return NextResponse.json({ error: "Chưa đăng nhập hoặc phiên làm việc đã hết hạn" }, { status: 401 });
     }
+
+    const assignedTypes = currentAdmin.role === "ADMIN"
+      ? null
+      : await prisma.certificateType.findMany({
+          where: { managers: { some: { id: currentAdmin.id } } },
+          select: { id: true },
+        });
+    const requestScope = assignedTypes
+      ? { certificateTypeId: { in: assignedTypes.map((type) => type.id) } }
+      : {};
 
     const [
       totalRequests,
@@ -21,15 +31,16 @@ export async function GET() {
       recentRequests,
       requestsByType,
     ] = await Promise.all([
-      prisma.certificateRequest.count(),
-      prisma.certificateRequest.count({ where: { status: "PENDING" } }),
-      prisma.certificateRequest.count({ where: { status: "PROCESSING" } }),
-      prisma.certificateRequest.count({ where: { status: "APPROVED" } }),
-      prisma.certificateRequest.count({ where: { status: "REJECTED" } }),
+      prisma.certificateRequest.count({ where: requestScope }),
+      prisma.certificateRequest.count({ where: { ...requestScope, status: "PENDING" } }),
+      prisma.certificateRequest.count({ where: { ...requestScope, status: "PROCESSING" } }),
+      prisma.certificateRequest.count({ where: { ...requestScope, status: "APPROVED" } }),
+      prisma.certificateRequest.count({ where: { ...requestScope, status: "REJECTED" } }),
       prisma.student.count(),
       prisma.class.count(),
       prisma.faculty.count(),
       prisma.certificateRequest.findMany({
+        where: requestScope,
         take: 8,
         orderBy: { createdAt: "desc" },
         include: {
@@ -43,6 +54,7 @@ export async function GET() {
       }),
       prisma.certificateRequest.groupBy({
         by: ["certificateTypeId"],
+        where: requestScope,
         _count: {
           id: true,
         },
